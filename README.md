@@ -11,8 +11,8 @@ Team Spambots · TiE Indore **BUILD 2036** · Digital Infrastructure
 | Live site | https://tieindorehackathon.vercel.app |
 | The app | https://tieindorehackathon.vercel.app/app |
 | Example shop | https://tieindorehackathon.vercel.app/example |
-| Presentation (.pptx, official template) | [Download the .pptx](https://github.com/dwivediishivam/tie_indore_hackathon/raw/main/docs/Vyapar_Setu_BUILD2036_Deck.pptx) · [PDF copy](docs/Vyapar_Setu_BUILD2036_Deck.pdf) |
-| Presentation (Claude Slides artifact, same template) | https://claude.ai/artifact/7ysc3R9c6VUTkutCwYMFnc |
+| Presentation (.pptx, team design on the official template) | [Download the .pptx](https://github.com/dwivediishivam/tie_indore_hackathon/raw/main/docs/Vyapar_Setu_BUILD2036_Deck.pptx) · [PDF copy](docs/Vyapar_Setu_BUILD2036_Deck.pdf) |
+| Presentation (Claude Slides artifact, same design) | https://claude.ai/artifact/7ysc3R9c6VUTkutCwYMFnc |
 | Walkthrough video | https://tieindorehackathon.vercel.app/demo.mp4 |
 | GitHub | https://github.com/dwivediishivam/tie_indore_hackathon |
 | Competition | https://hack2skill.com/event/build2036 · https://tieglobalsummit.org/hackathon |
