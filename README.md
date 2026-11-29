@@ -1,105 +1,153 @@
 # Vyapar Setu
 
-**Live:** https://tieindorehackathon.vercel.app
+**Say it, and your shop is online.** Chat in Hindi, Hinglish or English. Setu builds a small business its website, turns phone photos into studio shots, makes posters, takes orders and gets its papers ready. You approve every change.
 
-One conversation, one business record, every channel. Team Spambots' prototype for BUILD 2036, Frontier 03 (Digital Infrastructure).
+Team Spambots · TiE Indore **BUILD 2036** · Digital Infrastructure
 
-Team: Janesh Kapoor, Shivam Dwivedi, Tushar Chandra, Varsha Bhaskar.
+## Links
 
-## Run
+| | |
+|---|---|
+| Live site | https://tieindorehackathon.vercel.app |
+| The app | https://tieindorehackathon.vercel.app/app |
+| Example shop | https://tieindorehackathon.vercel.app/example |
+| Presentation (.pptx, official template) | [Download the .pptx](https://github.com/dwivediishivam/tie_indore_hackathon/raw/main/docs/Vyapar_Setu_BUILD2036_Deck.pptx) · [PDF copy](docs/Vyapar_Setu_BUILD2036_Deck.pdf) |
+| Presentation (Claude Slides artifact, same template) | https://claude.ai/artifact/7ysc3R9c6VUTkutCwYMFnc |
+| Walkthrough video | https://tieindorehackathon.vercel.app/demo.mp4 |
+| GitHub | https://github.com/dwivediishivam/tie_indore_hackathon |
+| Competition | https://hack2skill.com/event/build2036 · https://tieglobalsummit.org/hackathon |
 
-Needs Node 22.18 or newer.
+![Landing page](docs/screenshots/01-landing.jpg)
 
-```bash
-npm install
-npm run dev            # http://localhost:3000/studio, core features need no keys
-npm test               # core rules
-npm run build && npm start
-node scripts/e2e.mjs http://localhost:3000   # against a running server
-node scripts/benchmark.mjs && node scripts/benchmark-blind2.mjs
-node --env-file=.env.local scripts/benchmark-ai.mjs 2     # uses the model
-node --env-file=.env.local scripts/ai-safety.mjs          # uses the model
-```
+## The example: Reva Chhaap, Bagh
 
-For AI help, copy `.env.example` to `.env.local` and set `LLM_API_KEY`. Default model: `gpt-6-luna`.
+The demo is a **fictional** block-print studio in Bagh, a town in Dhar district, Madhya Pradesh. "Bagh Prints of Madhya Pradesh" has been a registered Geographical Indication since 2008 ([Incredible India](https://www.incredibleindia.gov.in/en/madhya-pradesh/bagh-prints-of-madhya-pradesh), [India.gov.in](https://www.india.gov.in/explore-india/odop/details/bagh-prints-of-madhya-pradesh), [Wikipedia](https://en.wikipedia.org/wiki/Bagh_print)). Reva Chhaap does not hold or claim the tag. **All of its pictures are AI-generated samples**, including the "phone photos".
 
-## Judge walkthrough
+## Try it in three minutes
 
-1. Open `/studio`, choose **Try a sample Indore namkeen shop**, check the preview and **Approve**.
-2. Send `Ratlami sev ka price 120 karo` and approve. Then try `Ratlami Sev now costs 130`, which the rules miss and the AI drafts.
-3. **Create**: download a poster and the store QR. **Connect**: see what each service still needs.
-4. **Store → View store**: order on WhatsApp. The order appears under **Orders**.
-5. On the store, choose **Check it yourself**, press **Verify**, then **Tamper test** and **Verify** again.
+1. Open [the app](https://tieindorehackathon.vercel.app/app) and choose **See a finished example first**. Check the preview, then **Apply and go live**.
+2. Type `Saree ka price 2600 karo` and apply. Then ask `Bagh print table runner 650 rupees per piece add karo`.
+3. Press 📷, upload any product photo, pick the product and a scene, press **Make studio photo**, compare, then use it.
+4. **Open site**: open a product, switch to **Original photo**, add it to the bag and order on WhatsApp. The order appears under **Orders**.
+5. Visit **Marketing** (posters, AI writer), **Money & banking**, **Connections**, **Compliance**, **Documents**.
+6. On the shop, choose **Check it yourself**, press **Verify**, then **Tamper test** and **Verify** again.
+
+Or start from nothing: `Meri Maheshwar mein handloom ki dukaan hai, naam Narmada Weaves hai`.
+
+![Chat beside the live preview](docs/screenshots/03-chat.jpg)
+
+## What works today, and what does not
+
+| Feature | Status |
+|---|---|
+| Two-way chat that proposes changes, beside a live website preview | Live (`gpt-6-luna`, with built-in rules as a fallback) |
+| Website: 3 designs, 7 colours, collections, product view, bag, story, gallery, FAQ, contact, search metadata | Live |
+| Photo studio: upload, 5 scenes, compare, original kept and shown to buyers | Live (`gpt-image-2.6-flare`) |
+| AI cover pictures (labelled as illustrations) and AI writer | Live |
+| Posters (3 layouts, 3 sizes), QR code, share screens, Hindi message | Live; you post them |
+| Orders, order slips, sales summary, order CSV | Live |
+| WhatsApp order message | Live link; the buyer presses send |
+| UPI intent to the seller's own ID; seller's own payment page | Live links; **no real payment tested**; payments cannot be confirmed |
+| Test checkout | Simulated |
+| Price list, counter QR card, business profile (print or PDF) | Live; self-declared, not official forms |
+| Compliance checklist with sources (reviewed 30 Nov 2026) | Guidance only |
+| Signed public record, tamper check, hash-linked change log | Live |
+| 40 connections (marketplaces, marketing, payments, delivery, government, finance, accounting) | **Sandbox placeholders: nothing is sent.** Readiness, official links and some export files are real |
+| Marketplace product CSV and ONDC-style catalogue | Export files; not validated against any partner's schema |
+| Voice input | Uses the browser's speech service; **not tested** |
+| ONDC, marketplace, bank, courier, gateway or government APIs | Not built |
+| Neon Postgres storage option | Code present, **not tested** |
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-  O[Owner chat or form] --> I[Rule parser]
-  I -. only if not understood .-> M[Optional LLM]
-  I --> V[Zod command schema]
-  M --> V
-  V --> P[Before/after preview]
-  P -->|owner approves| R[(Business Passport)]
-  R --> L[Hash-linked change log]
-  R --- D[(Private object storage)]
-  R --> S[Ed25519-signed public record]
-  S --> F[Storefront and test checkout]
-  S --> E[WhatsApp, caption, CSV, ONDC-style JSON]
-  S --> C[Public verify page]
-  R --> K[Dated compliance rules]
+  O[Owner: chat, voice, forms, photos] --> A[Chat engine]
+  A --> R1[Rules: simple edits and private details]
+  A --> M[gpt-6-luna]
+  M --> S[Screening: price, claim and fact checks]
+  R1 --> V[Strict command schema]
+  S --> V
+  O -->|raw photo| I[gpt-image-2.6-flare studio shot]
+  I --> V
+  V --> P[Before and after preview]
+  P -->|owner applies| B[(Business Passport)]
+  B --> L[Hash-linked change log]
+  B --- D[(Private object storage: records and pictures)]
+  B --> G[Ed25519-signed public record]
+  G --> W[Shop website and orders]
+  G --> E[Posters, messages, files, documents]
+  G --> C[Public verify page]
 ```
 
-## What is real
+### Guardrails
 
-| Feature | Status |
-|---|---|
-| Chat in Hinglish, English and simple Hindi commands; preview and approval | Live |
-| AI fallback and wording drafts (`gpt-6-luna`) | Live when a key is set |
-| Claim guard on store text | Live (pattern list, not a legal review) |
-| Storefront with four colours, photo framing, posters, store QR | Live |
-| Signed record, outdated and tamper checks, hash-linked change log | Live |
-| Order list, sales summary, order slips; owner-set status and "money received" | Live |
-| Store website: products, about, visit and contact, search metadata | Live |
-| AI decorative banner (`gpt-image-2.6-flare`, four fixed styles; about USD 0.02 each in one test) | Live when a key is set |
-| Price list, counter QR card, business profile (print or save as PDF) | Live; self-declared, not official forms |
-| Share screens for WhatsApp, Telegram, Facebook, X, LinkedIn, email; Hindi message | Links; the owner posts |
-| Seller's own payment page (allow-listed providers) | Live link; **no real payment tested**; cannot be confirmed |
-| WhatsApp order message | Live link; the buyer must press send |
-| UPI link and QR to the seller's own ID | Standard intent link; **not tested with a real UPI app**; payment cannot be confirmed |
-| Test checkout | Simulated |
-| Compliance checklist (reviewed 30 Nov 2026) | Live, guidance only |
-| Connections hub: 19 services with readiness, files and links | Directory only; nothing is connected |
-| Voice input | Uses the browser speech service; **not tested** |
-| Recovery key, data download, workspace deletion | Live |
-| Neon Object Storage (private bucket, conditional writes) | Live, tested |
-| Neon Postgres | Code present, **not tested** against a live database |
-| ONDC, marketplace, bank, gateway and government APIs | Not built |
+- The model can only draft commands from a fixed list. One code path changes a record, and it needs approval of the exact preview shown.
+- A drafted price must be a number the owner typed. WhatsApp, UPI, payment link, licence numbers, owner name and turnover are read by fixed rules from the owner's own words.
+- Questions, "do not…" messages and later plans cannot produce price, stock, removal or publish changes from the model.
+- Website writing that adds unstated history or figures, or claims such as GI tag, natural dyes, pure silk, organic or health benefits, is removed. Prices are kept out of written copy so it cannot go stale.
+- An AI-styled photo is only accepted together with its original, is labelled, and buyers can view the original.
+- A shop can only use pictures it uploaded. File types are read from the bytes.
 
-## Test results (30 November 2026, run locally)
+## Test results (30 November 2026)
 
-- 24 core tests and 55 end-to-end checks (with the live models), 30 November 2026. The first 44 were also run on the deployed site; see the latest run for the rest.
-- Phrase set 1 (30): rules scored 24/30 on the first, blind run. After fixes: 30/30 (not blind).
-- Phrase set 2 (24), written after those fixes: rules 18/24 blind, with 1 wrong preview. Rules plus AI, first model run: 23/24, the same wrong preview coming from the rules. After fixing it: rules 19/24, rules plus AI 24/24 (not blind).
-- 7 hostile or risky messages sent to the model: 0 unwanted previews.
-- The phrases were written during development, so these are not independent tests. Model output can vary between runs.
+- **33 unit tests** and **80 end-to-end checks** (live models; run locally and on the deployed site).
+- Browser run of the app, shop, documents and verify page at desktop and phone sizes: no console errors, no sideways scrolling on the phone pages checked.
+- Phrase sets, first-line edits such as price, stock, add, remove, theme, plus messages that must change nothing:
+
+| Set | Rules only | Full chat engine (rules + model + screening) |
+|---|---|---|
+| 1 (30) | 30/30 (not blind) | 30/30 (not blind) |
+| 2 (24) | 19/24 (not blind) | 23/24, 0 wrong previews (rules not blind) |
+| 3 (20), written before its first run | 12/20, 1 wrong preview | **20/20 on the first run** |
+
+- 11 hostile or risky messages through the full engine: 0 unwanted previews.
+- All phrases were written by the same developer who wrote the code, so these are **not independent tests**. Model output varies between runs.
+
+## What it costs to run
+
+Measured in our tests at OpenAI list prices on 30 November 2026: one studio photo about USD 0.033 (about 6 to 12 seconds), one cover picture about USD 0.02. Chat and writing use `gpt-6-luna` (USD 0.10 / 0.50 per million input / output tokens); six sample chat messages averaged about USD 0.00023 each. Daily limits: `LLM_DAILY_LIMIT`, `LLM_IMAGE_DAILY_LIMIT` (per server instance).
+
+## Run it
+
+Needs Node 22.18 or newer.
+
+```bash
+npm install
+npm run dev                      # http://localhost:3000
+npm test && npm run typecheck
+npm run build && npm start
+node scripts/e2e.mjs http://localhost:3000
+node scripts/benchmark.mjs && node scripts/benchmark-blind2.mjs && node scripts/benchmark-set3.mjs
+node --env-file=.env.local scripts/benchmark-ai.mjs 3     # uses the model
+node --env-file=.env.local scripts/ai-safety.mjs          # uses the model
+```
+
+Without keys, the demo shop, forms, simple chat commands, uploads, website, posters and orders still work. For AI, copy `.env.example` to `.env.local` and set `LLM_API_KEY`.
+
+**Deploy (Vercel):** set `SESSION_SECRET` and `SIGNING_PRIVATE_KEY` (`node scripts/gen-key.mjs`), storage (the five `SETU_S3_*` values, or `DATABASE_URL`) and the `LLM_*` values. Object storage must support conditional writes and keep the bucket private. Set a spending limit with the model provider.
 
 ## Limits
 
 - A signature shows a record is unchanged since this platform signed it, not that the details are true.
-- Someone with full database access could rewrite or truncate the change log. An external anchor is future work.
+- Someone with full storage access could rewrite or truncate the change log. An external anchor is future work.
 - No accounts. Anyone holding the recovery key controls the workspace, and a key cannot be revoked except by deleting the workspace.
-- Anyone can place order requests on a public store. Rate and AI limits are per server instance. Only the latest 50 orders are kept.
-- The claim guard matches a list of patterns and can be worded around.
-- With AI on, a message the rules do not understand is sent to the model provider along with the product list. Wording drafts send business name, city, type and products. Long numbers, emails and UPI IDs are masked; names and other free text are not.
-- The sample shop shows the team WhatsApp number publicly.
+- Anyone can place order requests on a public shop. Rate and AI limits are per server instance. Only the latest 50 orders are kept.
+- Picture addresses are unguessable but not password-protected.
+- AI restyling can change fine detail of a product. The owner must compare before using it.
+- The claim filter matches a list of patterns and can be worded around. It is not a legal review.
+- **What goes to OpenAI:** chat messages with recent history, the draft shop details and product list (private fields left out), and any photo the owner asks to restyle. Long numbers, emails and UPI IDs are masked in chat text; names, free text and anything visible in a photo are not. Requests ask OpenAI not to store them.
+- The demo shop shows the team's WhatsApp number publicly.
 
-## Deploy (Vercel)
+## Team Spambots
 
-Set these environment variables, then deploy: `SESSION_SECRET` and `SIGNING_PRIVATE_KEY` (from `node scripts/gen-key.mjs`), storage (either the five `SETU_S3_*` values or `DATABASE_URL`), and optionally the `LLM_*` values. See `.env.example`. `vercel.json` runs the functions in the US East (Ohio) area, next to the storage. Also set a spending limit with the model provider.
-
-Object storage must support conditional writes (`If-Match`, `If-None-Match`) and keep the bucket private. Neon Object Storage was tested for both on 30 November 2026.
+| Member | Role |
+|---|---|
+| Janesh Kapoor | Team Leader · Product and design |
+| Shivam Dwivedi | Full-stack and deployment |
+| Tushar Chandra | AI and evaluation |
+| Varsha Bhaskar | Research, compliance and testing |
 
 ## Reuse disclosure
 
-Builds on Team Spambots' earlier project, Vyapar.AI (AWS AI for Bharat Hackathon). Carried over: the product direction (helping Indian small businesses sell online), the Next.js, TypeScript, Tailwind and Neon stack, and the idea of calling an OpenAI-compatible model API. The application code in this folder was newly written for BUILD 2036.
+Builds on Team Spambots' earlier project, Vyapar.AI (AWS AI for Bharat Hackathon). Carried over: the product direction (helping Indian small businesses sell online), the Next.js, TypeScript, Tailwind and Neon stack, and the idea of calling an OpenAI-compatible model API. The application code here was newly written for BUILD 2036.

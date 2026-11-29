@@ -7,9 +7,11 @@ const client = () => {
   return async (path, payload, headers = {}) => {
     const res = await fetch(base + path, {
       method: payload === undefined ? "GET" : "POST",
+      signal: AbortSignal.timeout(90_000),
       headers: { ...(payload === undefined ? {} : { "Content-Type": "application/json" }), cookie, ...headers },
       body: payload === undefined ? undefined : JSON.stringify(payload),
     });
+    if (process.env.TRACE) console.log(`    ${res.status} ${path}`);
     cookie = res.headers.getSetCookie()[0]?.split(";")[0] ?? cookie;
     const text = await res.text();
     let json; try { json = JSON.parse(text); } catch { json = null; }
@@ -80,18 +82,20 @@ const site = (await anon(`/s/${slug}`)).text;
 check("website has collection, contact, hours and delivery sections", ["id=\"shop\"", "id=\"visit\"", "10 am to 8 pm", "Indore city"].every((x) => site.includes(x)));
 check("seller text cannot break out of page data", !site.includes("<script>alert(1)"));
 check("store has its own title and search data", site.includes("<title>Sample Malwa Namkeen, Indore</title>") && site.includes("application/ld+json"));
+/** Reads the whole body: an unread download can stall the next request on the same connection. */
+const get = async (url, options) => { const res = await fetch(url, { signal: AbortSignal.timeout(90_000), ...options }); await res.arrayBuffer(); return res; };
 for (const path of ["/", "/app", "/app/preview", "/app/print?doc=profile", "/example?design=bazaar&colour=indigo", "/verify"])
   check(`page loads: ${path}`, (await anon(path)).status === 200);
-check("old studio address redirects to the app", (await fetch(base + "/studio", { redirect: "manual" })).headers.get("location")?.endsWith("/app"));
-check("demo picture is shipped", (await fetch(base + "/demo/hero.jpg")).status === 200);
+check("old studio address redirects to the app", (await get(base + "/studio", { redirect: "manual" })).headers.get("location")?.endsWith("/app"));
+check("demo picture is shipped", (await get(base + "/demo/hero.jpg")).status === 200);
 
 // Pictures: upload, serve, ownership and AI restyle.
 const sample = `data:image/jpeg;base64,${(await readFile(new URL("../public/demo/raw-stole.jpg", import.meta.url))).toString("base64")}`;
-check("upload needs a session", (await anon("/api/media", { data: sample })).status === 401);
+check("upload needs a session", (await anon("/api/media", { data: "data:image/jpeg;base64,/9j/4AAQSkZJRg==" })).status === 401);
 check("a file that only claims to be an image is rejected", (await owner("/api/media", { data: "data:image/jpeg;base64," + Buffer.from("<script>alert(1)</script>").toString("base64") })).status >= 400);
 const raw = await owner("/api/media", { data: sample });
 check("photo uploads", raw.status === 200 && raw.json.path.startsWith(`/media/${slug}/`));
-const served = await fetch(base + raw.json.path);
+const served = await get(base + raw.json.path);
 check("uploaded photo is served as an image", served.status === 200 && served.headers.get("content-type") === "image/jpeg" && served.headers.get("x-content-type-options") === "nosniff");
 check("unknown picture address is 404", (await anon(`/media/${slug}/${"0".repeat(64)}.jpg`)).status === 404);
 const productId = (await owner("/api/workspace")).json.passport.products[0].id;
@@ -103,7 +107,7 @@ check("AI pictures need a session", (await anon("/api/image", { style: "festive"
 let styled = raw.json.path;
 if ((await owner("/api/workspace")).json.imageModel) {
   const out = await owner("/api/enhance", { path: raw.json.path, scene: "studio" });
-  check("live AI studio photo returned", out.status === 200 && out.json.path !== raw.json.path && (await fetch(base + out.json.path)).status === 200);
+  check("live AI studio photo returned", out.status === 200 && out.json.path !== raw.json.path && (await get(base + out.json.path)).status === 200);
   styled = out.json.path;
   const art = await owner("/api/image", { style: "festive" });
   check("live AI cover picture returned", art.status === 200 && art.json.path.startsWith("/media/"));
@@ -127,7 +131,7 @@ check("sandbox connector switches off", !(await guest("/api/connect", { channelI
 check("unknown connector rejected", (await guest("/api/connect", { channelId: "nope", on: true })).status === 400);
 const demoPicture = demoLive.published.record.banner;
 await guest("/api/session", { action: "delete", confirm: "DELETE" });
-check("deleting a workspace removes its pictures", (await fetch(base + demoPicture, { cache: "no-store" })).status === 404);
+check("deleting a workspace removes its pictures", (await get(base + demoPicture, { cache: "no-store" })).status === 404);
 
 ws = (await owner("/api/workspace")).json;
 const target = ws.orders.find((o) => o.method === "upi");
