@@ -5,9 +5,9 @@ import QRCode from "qrcode";
 import { Chip } from "@/components/Chip";
 import type { PaymentMethod, Product } from "@/lib/schema";
 
-interface Placed { ref: string; total: number; method: PaymentMethod; whatsapp: string | null; upi: string | null; qr?: string }
+interface Placed { ref: string; total: number; method: PaymentMethod; whatsapp: string | null; upi: string | null; payLink: string | null; qr?: string }
 
-export function Cart({ slug, version, products, hasUpi, hasWhatsapp, sellerName, color }: { slug: string; version: number; products: Product[]; hasUpi: boolean; hasWhatsapp: boolean; sellerName: string; color: string }) {
+export function Cart({ slug, version, products, hasUpi, payHost, hasWhatsapp, sellerName, color }: { slug: string; version: number; products: Product[]; hasUpi: boolean; payHost: string | null; hasWhatsapp: boolean; sellerName: string; color: string }) {
   const [qty, setQty] = useState<Record<string, number>>({});
   const [placed, setPlaced] = useState<Placed | null>(null);
   const [error, setError] = useState("");
@@ -57,12 +57,20 @@ export function Cart({ slug, version, products, hasUpi, hasWhatsapp, sellerName,
         <p className="font-semibold">Total: ₹{total}</p>
         {hasWhatsapp && <button className="btn w-full" style={{ background: color }} disabled={!total || busy} onClick={() => checkout("whatsapp")}>Order on WhatsApp</button>}
         {hasUpi && <button className="btn-quiet w-full" disabled={!total || busy} onClick={() => checkout("upi")}>Pay the seller by UPI</button>}
+        {payHost && <button className="btn-quiet w-full" disabled={!total || busy} onClick={() => checkout("link")}>Pay on the seller&apos;s payment page ({payHost})</button>}
         <button className="btn-quiet w-full" disabled={!total || busy} onClick={() => checkout("simulated")}><span className="mr-2"><Chip kind="SIMULATED" /></span> Test checkout</button>
         {error && <p role="alert" className="text-sm text-deep">{error}</p>}
         {placed && (
           <div role="status" className="rounded-xl bg-soft p-3 text-sm">
             {placed.method === "simulated" && <p>Test payment of ₹{placed.total} recorded. No money was moved.</p>}
             {placed.method === "whatsapp" && placed.whatsapp && <><p>Order {placed.ref} for ₹{placed.total} is noted. <b>Send the message so the seller gets your details.</b></p><a className="btn mt-2" style={{ background: color }} href={placed.whatsapp} target="_blank" rel="noreferrer">Open WhatsApp</a></>}
+            {placed.method === "link" && placed.payLink && (
+              <>
+                <p><b>Real money:</b> this opens {sellerName}&apos;s page on {new URL(placed.payLink).hostname}. Enter <b>₹{placed.total}</b> and quote order {placed.ref}. This site cannot confirm or refund payments.</p>
+                <a className="btn mt-2" style={{ background: color }} href={placed.payLink} target="_blank" rel="noreferrer noopener">Open payment page</a>
+                {placed.whatsapp && <a className="btn-quiet ml-2 mt-2" href={placed.whatsapp} target="_blank" rel="noreferrer">Send order details</a>}
+              </>
+            )}
             {placed.method === "upi" && placed.upi && (
               <>
                 <p><b>Real money:</b> this pays {sellerName}&apos;s UPI ID directly. Check the name shown in your UPI app before paying. This site cannot confirm or refund payments.</p>

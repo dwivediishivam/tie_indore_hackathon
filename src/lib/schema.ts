@@ -1,6 +1,16 @@
 import { z } from "zod";
 
 const text = (max: number) => z.string().trim().min(1).max(max);
+const image = (max: number) => z.string().max(max).regex(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/);
+
+/** Only known payment providers, so a store page cannot be used to send buyers to an arbitrary site. */
+export const PAYMENT_HOSTS = ["razorpay.me", "rzp.io", "pages.razorpay.com", "payments.cashfree.com", "pmny.in", "paytm.me", "buy.stripe.com"];
+export function isPaymentLink(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && !url.username && !url.password && !url.port && PAYMENT_HOSTS.includes(url.hostname);
+  } catch { return false; }
+}
 
 export const businessSchema = z.object({
   name: text(80),
@@ -19,6 +29,10 @@ export const businessSchema = z.object({
   sellsOnMarketplaces: z.boolean(),
   sellsOutsideState: z.boolean(),
   prepackaged: z.boolean(),
+  address: text(160),
+  hours: text(60),
+  deliveryArea: text(120),
+  paymentLink: z.string().trim().max(200).refine(isPaymentLink, `Use an https payment page from: ${PAYMENT_HOSTS.join(", ")}`),
 }).partial();
 
 export const productSchema = z.object({
@@ -28,7 +42,7 @@ export const productSchema = z.object({
   unit: text(20),
   inStock: z.boolean(),
   description: text(200).optional(),
-  photo: z.string().max(100_000).regex(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/).optional(),
+  photo: image(100_000).optional(),
 });
 
 /** The only writes the system understands. Anything else, from any source, is rejected. */
@@ -40,6 +54,7 @@ export const commandSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("set_description"), productId: z.string(), description: text(200) }),
   z.strictObject({ type: z.literal("remove_product"), productId: z.string() }),
   z.strictObject({ type: z.literal("set_photo"), productId: z.string(), photo: productSchema.shape.photo.unwrap() }),
+  z.strictObject({ type: z.literal("set_banner"), banner: image(100_000).nullable() }),
   z.strictObject({ type: z.literal("publish") }),
 ]);
 
@@ -50,6 +65,8 @@ export type Command = z.infer<typeof commandSchema>;
 export interface Passport {
   business: Business;
   products: Product[];
+  /** Decorative store banner. Never a product photo. */
+  banner?: string;
 }
 
 /** What gets signed and shown publicly. Owner name, turnover and tax answers stay private. */
@@ -59,8 +76,9 @@ export interface PublicRecord {
   version: number;
   issuedAt: string;
   assurance: "self-declared";
-  business: Pick<Business, "name" | "description" | "tagline" | "theme" | "city" | "state" | "whatsapp" | "upiId" | "fssaiNumber" | "gstin">;
+  business: Pick<Business, "name" | "description" | "tagline" | "theme" | "city" | "state" | "whatsapp" | "upiId" | "fssaiNumber" | "gstin" | "address" | "hours" | "deliveryArea" | "paymentLink">;
   products: Product[];
+  banner?: string;
 }
 
 export interface SignedRecord {
@@ -90,7 +108,7 @@ export interface Proposal {
 export interface Change { label: string; before: string; after: string }
 
 export type OrderStatus = "new" | "accepted" | "fulfilled" | "cancelled";
-export type PaymentMethod = "whatsapp" | "upi" | "simulated";
+export type PaymentMethod = "whatsapp" | "upi" | "link" | "simulated";
 
 /** No buyer details are stored. "paid" is only ever the owner's own statement. */
 export interface Order {

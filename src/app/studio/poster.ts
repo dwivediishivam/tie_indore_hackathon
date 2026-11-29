@@ -41,6 +41,17 @@ export async function drawPoster(canvas: HTMLCanvasElement, record: PublicRecord
   const top = size === "story" ? 260 : 0;
   ctx.fillStyle = color;
   ctx.fillRect(0, 0, width, top + 170);
+  if (record.banner) {
+    // The banner fills the header; a tint of the store colour keeps the text readable.
+    const banner = await loadImage(record.banner);
+    const h = top + 170;
+    const scale = Math.max(width / banner.width, h / banner.height);
+    ctx.save();
+    ctx.beginPath(); ctx.rect(0, 0, width, h); ctx.clip();
+    ctx.drawImage(banner, (width - banner.width * scale) / 2, (h - banner.height * scale) / 2, banner.width * scale, banner.height * scale);
+    ctx.globalAlpha = 0.68; ctx.fillStyle = color; ctx.fillRect(0, 0, width, h);
+    ctx.restore();
+  }
   ctx.fillStyle = "#fff";
   font(700, 62); centred(record.business.name ?? "", top + 80);
   font(500, 34); centred([HEADLINES[headline], record.business.city].filter(Boolean).join("  ·  "), top + 135);

@@ -5,6 +5,8 @@ import type { Business } from "@/lib/schema";
 const TEXT = [
   ["name", "Business name"], ["ownerName", "Owner name (private)"], ["description", "Short description"], ["tagline", "Tagline"], ["city", "City"], ["state", "State"],
   ["whatsapp", "WhatsApp number (shown publicly)"], ["upiId", "UPI ID (shown publicly)"], ["fssaiNumber", "FSSAI number, if you have one"], ["gstin", "GSTIN, if you have one"],
+  ["address", "Shop address (shown publicly)"], ["hours", "Opening hours"], ["deliveryArea", "Delivery area"],
+  ["paymentLink", "Your payment page link, e.g. https://razorpay.me/yourshop"],
 ] as const;
 const YES_NO = [
   ["sellsOnMarketplaces", "Will you sell through e-commerce platforms?"], ["sellsOutsideState", "Will you sell outside your state?"], ["prepackaged", "Do you sell pre-packed goods?"],

@@ -76,7 +76,7 @@ export async function interpretWithModel(message: string, passport: Passport): P
   if (!modelName()) return [];
   const catalogue = passport.products.map(({ id, name, price, unit }) => ({ id, name, price, unit }));
   const system = `Convert a small business owner's message (English, Hindi or Hinglish) into JSON {"commands":[...]}.
-Allowed commands: {"type":"set_business","fields":{...}} with optional name, description, tagline, theme ("red"|"saffron"|"green"|"blue"), city, state, kind ("food_manufacturer"|"other_goods");
+Allowed commands: {"type":"set_business","fields":{...}} with optional name, description, tagline, address, hours, deliveryArea, theme ("red"|"saffron"|"green"|"blue"), city, state, kind ("food_manufacturer"|"other_goods");
 {"type":"add_product","name","price","unit"}; {"type":"set_price","productId","price"}; {"type":"set_stock","productId","inStock"}; {"type":"set_description","productId","description"}; {"type":"remove_product","productId"}.
 Return {"commands":[]} for questions, negations ("do not", "mat"), future or hypothetical plans, things a customer said, and anything that is not a clear instruction to change the record now. For a product not in the catalogue do not guess an id. If more than one product could be meant, return no commands.
 Use only facts stated in the message. Never invent prices, licences, certifications or claims. If unsure, return {"commands":[]}.
@@ -84,9 +84,52 @@ Catalogue: ${JSON.stringify(catalogue)}`;
   const reply = z.object({ commands: commandSchema.array().max(8) }).safeParse(await askModel(system, message));
   if (!reply.success) return [];
   // Identity, payment and licence fields must be typed by the owner, never drafted by a model.
-  const protectedKeys = ["whatsapp", "upiId", "fssaiNumber", "gstin", "ownerName", "turnoverRupees"];
+  const protectedKeys = ["whatsapp", "upiId", "fssaiNumber", "gstin", "ownerName", "turnoverRupees", "paymentLink"];
   // One doubtful command discards the whole draft, so the owner never approves half a misreading.
   if (!reply.data.commands.every((c) => groundedInMessage(c, message))) return [];
-  return reply.data.commands.filter((c) => c.type !== "publish" && c.type !== "set_photo"
+  return reply.data.commands.filter((c) => c.type !== "publish" && c.type !== "set_photo" && c.type !== "set_banner"
     && !(c.type === "set_business" && Object.keys(c.fields).some((k) => protectedKeys.includes(k))));
+}
+
+/** Fixed styles only: the owner cannot type a prompt, so no text, person or product can be requested. */
+export const BANNER_STYLES = {
+  festive: "marigold garlands and warm festive light",
+  rangoli: "soft rangoli patterns around the edges",
+  spices: "an abstract pattern in warm spice colours",
+  monsoon: "fresh green leaves and gentle monsoon tones",
+} as const;
+export type BannerStyle = keyof typeof BANNER_STYLES;
+
+/** Image generation uses OpenAI's own endpoint, so it is only on when that is the configured provider. */
+export const imageModelName = () => (process.env.LLM_API_KEY && process.env.LLM_BASE_URL?.includes("api.openai.com")
+  ? process.env.LLM_IMAGE_MODEL || "gpt-image-2.6-flare" : null);
+
+let imageDay = "";
+let images = 0;
+/** Images cost far more than chat, so they have their own small cap. Per server instance. */
+export function withinImageBudget(today = new Date().toISOString().slice(0, 10)): boolean {
+  if (today !== imageDay) { imageDay = today; images = 0; }
+  return ++images <= Number(process.env.LLM_IMAGE_DAILY_LIMIT || 25);
+}
+
+export async function generateBanner(style: BannerStyle): Promise<string | null> {
+  const model = imageModelName();
+  if (!model) return null;
+  try {
+    const res = await fetch(`${process.env.LLM_BASE_URL}/images/generations`, {
+      method: "POST",
+      signal: AbortSignal.timeout(55_000),
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${process.env.LLM_API_KEY}` },
+      body: JSON.stringify({
+        model, n: 1, size: "1536x1024", quality: "low", output_format: "jpeg", output_compression: 70,
+        prompt: `A wide decorative background illustration for a small Indian shop's website banner. Style: ${BANNER_STYLES[style]}. Flat, calm, with open space. No text, no letters, no numbers, no logos, no people, no food, no packaged products.`,
+      }),
+    });
+    if (!res.ok) { console.error(`Image request failed with status ${res.status}`); return null; }
+    const data: string | undefined = (await res.json()).data?.[0]?.b64_json;
+    return data ? `data:image/jpeg;base64,${data}` : null;
+  } catch (error) {
+    console.error("Image request failed:", error instanceof Error ? error.name : "unknown");
+    return null;
+  }
 }

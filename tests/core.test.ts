@@ -11,6 +11,8 @@ import { marketplaceCsv } from "../src/lib/exports.ts";
 import { groundedInMessage, redact, withinDailyBudget } from "../src/lib/llm.ts";
 import { channelsFor } from "../src/lib/channels.ts";
 import { upiLink } from "../src/lib/orders.ts";
+import { isPaymentLink } from "../src/lib/schema.ts";
+import { salesSummary } from "../src/lib/insights.ts";
 
 const { privateKey } = generateKeyPairSync("ed25519");
 const publicKey = publicKeyOf(privateKey);
@@ -191,4 +193,29 @@ test("daily model budget stops calls and resets next day", () => {
   assert.deepEqual([1, 2, 3].map(() => withinDailyBudget("2030-01-01")), [true, true, false]);
   assert.equal(withinDailyBudget("2030-01-02"), true);
   delete process.env.LLM_DAILY_LIMIT;
+});
+
+test("payment page links are limited to known providers", () => {
+  for (const good of ["https://razorpay.me/@sampleshop", "https://rzp.io/l/abc"]) assert.equal(isPaymentLink(good), true, good);
+  for (const bad of ["http://razorpay.me/x", "https://razorpay.me.evil.com/x", "https://evil.com/?u=razorpay.me", "https://user@razorpay.me/x", "https://razorpay.me:8443/x", "javascript:alert(1)"])
+    assert.equal(isPaymentLink(bad), false, bad);
+});
+
+test("new website fields and the banner are signed and public; bad images are rejected", () => {
+  let ws = seeded();
+  ws = say(ws, "address: 12 Sample Road, Indore");
+  ws = say(ws, "timings: 10 am to 8 pm");
+  const banner = "data:image/jpeg;base64,AAAA";
+  const proposal = propose(ws, [{ type: "set_banner", banner }], "form");
+  ws = approve({ ...ws, pending: proposal }, proposal.id, privateKey);
+  assert.equal(ws.published!.record.business.address, "12 Sample Road, Indore");
+  assert.equal(ws.published!.record.business.hours, "10 am to 8 pm");
+  assert.equal(ws.published!.record.banner, banner);
+  assert.doesNotMatch(JSON.stringify(ws.ledger), /AAAA/);
+  assert.throws(() => propose(ws, [{ type: "set_banner", banner: "https://evil.example/x.png" }], "form"));
+});
+
+test("sales summary ignores test and cancelled orders", () => {
+  const order = (method: "simulated" | "upi", status: "new" | "cancelled", paid: boolean) => ({ id: "a", at: "", items: [{ name: "Sev", qty: 2, price: 50 }], total: 100, method, status, paid });
+  assert.deepEqual(salesSummary([order("upi", "new", true), order("simulated", "new", false), order("upi", "cancelled", true)]), { count: 1, requested: 100, received: 100, top: [["Sev", 2]] });
 });

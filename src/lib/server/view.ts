@@ -1,10 +1,10 @@
 import "server-only";
 import { missingForPublish } from "../actions.ts";
 import { checklist, RULES_REVIEWED } from "../compliance.ts";
-import { marketplaceCsv, ondcStyleCatalogue, socialCaption, whatsappText } from "../exports.ts";
+import { hindiText, marketplaceCsv, ondcStyleCatalogue, socialCaption, whatsappText } from "../exports.ts";
 import { findBreak } from "../ledger.ts";
 import { channelsFor } from "../channels.ts";
-import { modelName } from "../llm.ts";
+import { imageModelName, modelName } from "../llm.ts";
 import type { Workspace } from "../schema.ts";
 
 export function view(ws: Workspace, origin: string) {
@@ -16,6 +16,7 @@ export function view(ws: Workspace, origin: string) {
     storeUrl,
     channels: channelsFor(ws.passport),
     model: modelName(),
+    imageModel: imageModelName(),
     progress: ws.progress ?? {},
     checklist: checklist(ws.passport.business),
     rulesReviewed: RULES_REVIEWED,
@@ -24,7 +25,8 @@ export function view(ws: Workspace, origin: string) {
     exports: record ? {
       whatsapp: whatsappText(record, storeUrl),
       social: socialCaption(record, storeUrl),
-      ondc: JSON.stringify(ondcStyleCatalogue({ ...record, products: record.products.map(({ photo: _p, ...p }) => p) }), null, 2),
+      hindi: hindiText(record, storeUrl),
+      ondc: JSON.stringify(ondcStyleCatalogue({ ...record, banner: undefined, products: record.products.map(({ photo: _p, ...p }) => p) }), null, 2),
       csv: marketplaceCsv(record),
     } : null,
   };

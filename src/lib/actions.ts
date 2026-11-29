@@ -13,6 +13,7 @@ const FIELD_LABELS: Record<string, string> = {
   fssaiNumber: "FSSAI number (public, self-declared)", gstin: "GSTIN (public, self-declared)",
   turnoverRupees: "Yearly turnover (private)", sellsOnMarketplaces: "Sells through e-commerce platforms",
   sellsOutsideState: "Sells outside the state", prepackaged: "Sells pre-packed goods",
+  address: "Shop address (public)", hours: "Opening hours (public)", deliveryArea: "Delivery area (public)", paymentLink: "Payment page link (public)",
 };
 
 const show = (v: unknown) => (v === undefined ? "not set" : typeof v === "boolean" ? (v ? "yes" : "no") : String(v));
@@ -81,6 +82,11 @@ export function apply(passport: Passport, commands: Command[]): { passport: Pass
         p.photo = c.photo;
         break;
       }
+      case "set_banner":
+        if ((next.banner ?? null) === c.banner) break;
+        changes.push({ label: "Store banner (decorative, not a product photo)", before: next.banner ? "current banner" : "no banner", after: c.banner ? "new banner" : "removed" });
+        if (c.banner) next.banner = c.banner; else delete next.banner;
+        break;
       case "publish":
         publish = true;
         break;
@@ -109,14 +115,16 @@ export function propose(ws: Workspace, commands: Command[], source: Proposal["so
   return { id: randomUUID(), baseVersion: ws.version, source, commands, preview: changes };
 }
 
-export function toPublicRecord(slug: string, version: number, { business: b, products }: Passport, issuedAt: string): PublicRecord {
+export function toPublicRecord(slug: string, version: number, { business: b, products, banner }: Passport, issuedAt: string): PublicRecord {
   return {
     schema: "vyapar-setu/public-record@1", slug, version, issuedAt, assurance: "self-declared",
     business: {
       name: b.name, description: b.description, tagline: b.tagline, theme: b.theme, city: b.city, state: b.state,
       whatsapp: b.whatsapp, upiId: b.upiId, fssaiNumber: b.fssaiNumber, gstin: b.gstin,
+      address: b.address, hours: b.hours, deliveryArea: b.deliveryArea, paymentLink: b.paymentLink,
     },
     products: structuredClone(products),
+    ...(banner ? { banner } : {}),
   };
 }
 
@@ -129,7 +137,7 @@ export function approve(ws: Workspace, proposalId: string, key: KeyObject, now =
   const version = ws.version + 1;
   const live = publish || ws.published !== null;
   // Photos are large, so the log keeps a marker instead of the image bytes.
-  const logged = pending.commands.map((c) => (c.type === "set_photo" ? { ...c, photo: "[image]" } : c));
+  const logged = pending.commands.map((c) => (c.type === "set_photo" ? { ...c, photo: "[image]" } : c.type === "set_banner" && c.banner ? { ...c, banner: "[image]" } : c));
   return {
     ...ws, passport, version, pending: null,
     published: live ? signRecord(toPublicRecord(ws.slug, version, passport, now), key) : null,

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
+import { BannerStudio } from "./BannerStudio";
 import { drawPoster, HEADLINES, SIZES, type Headline } from "./poster";
 import { CopyButton, type PanelProps } from "./shared";
 
@@ -58,6 +59,7 @@ export function CreatePanel({ data, busy, propose }: PanelProps) {
           )}
         </>
       ) : <p className="text-sm text-muted">Publish your store to make posters and a store QR code.</p>}
+      <BannerStudio data={data} busy={busy} propose={propose} />
       <AiDrafts data={data} busy={busy} propose={propose} />
     </div>
   );

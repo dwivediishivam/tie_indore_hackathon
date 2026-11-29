@@ -10,7 +10,7 @@ export async function POST(request: Request) {
   return handle(async () => {
     rateLimit(`order:${request.headers.get("x-forwarded-for") ?? "local"}`, 10);
     const input = await body(request, z.object({
-      slug: z.string(), version: z.number().int(), method: z.enum(["whatsapp", "upi", "simulated"]),
+      slug: z.string(), version: z.number().int(), method: z.enum(["whatsapp", "upi", "link", "simulated"]),
       items: z.array(z.object({ productId: z.string(), qty: z.number().int().min(1).max(20) })).min(1).max(30),
     }));
     const shop = await store().loadBySlug(input.slug);
@@ -20,6 +20,7 @@ export async function POST(request: Request) {
       const record = ws.published!.record;
       if (record.version !== input.version) throw new HttpError(409, "The store was just updated. Reload to see current prices.");
       if (input.method === "upi" && !record.business.upiId) throw new HttpError(409, "This seller has not added a UPI ID.");
+      if (input.method === "link" && !record.business.paymentLink) throw new HttpError(409, "This seller has not added a payment page.");
       const items = input.items.map(({ productId, qty }) => {
         const p = record.products.find((x) => x.id === productId);
         if (!p?.inStock) throw new HttpError(409, "An item is no longer available.");
@@ -35,6 +36,7 @@ export async function POST(request: Request) {
       ref: order.id, total: order.total, method: order.method,
       whatsapp: record.business.whatsapp ? whatsappLink(record.business.whatsapp, orderMessage(record, order)) : null,
       upi: order.method === "upi" ? upiLink(record, order) : null,
+      payLink: order.method === "link" ? record.business.paymentLink! : null,
     };
   });
 }

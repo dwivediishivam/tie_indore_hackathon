@@ -14,3 +14,18 @@ export async function framePhoto(file: File): Promise<string> {
   }
   throw new Error("Could not make this photo small enough.");
 }
+
+/** Crops an illustration to a wide banner and shrinks it enough to sit inside the signed record. */
+export async function fitBanner(source: string): Promise<string> {
+  const image = await createImageBitmap(await (await fetch(source)).blob());
+  for (const [width, quality] of [[1200, 0.76], [1040, 0.7], [880, 0.64], [720, 0.58]] as const) {
+    const height = Math.round(width / 2.4);
+    const canvas = Object.assign(document.createElement("canvas"), { width, height });
+    const scale = Math.max(width / image.width, height / image.height);
+    // Anchored near the top, where the decoration usually sits.
+    canvas.getContext("2d")!.drawImage(image, (width - image.width * scale) / 2, (height - image.height * scale) * 0.15, image.width * scale, image.height * scale);
+    const url = canvas.toDataURL("image/jpeg", quality);
+    if (url.length <= 100_000) return url;
+  }
+  throw new Error("Could not make this image small enough.");
+}

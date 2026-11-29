@@ -69,6 +69,26 @@ ws = await approve();
 const upi = (await anon("/api/orders", { ...order, version: ws.version, method: "upi" })).json;
 check("UPI link pays the seller the server total", new URL(upi.upi).searchParams.get("pa") === "sampleshop@examplebank" && new URL(upi.upi).searchParams.get("am") === "240.00");
 
+check("payment page refused until added", (await anon("/api/orders", { ...order, version: ws.version, method: "link" })).status === 409);
+check("unknown payment site rejected", (await owner("/api/propose", { commands: [{ type: "set_business", fields: { paymentLink: "https://evil.example/pay" } }] })).status === 400);
+await owner("/api/propose", { commands: [{ type: "set_business", fields: { paymentLink: "https://razorpay.me/@sampleshop", address: "</script><script>alert(1)</script> Sample Road", hours: "10 am to 8 pm", deliveryArea: "Indore city" } }] });
+ws = await approve();
+const paid = (await anon("/api/orders", { ...order, version: ws.version, method: "link" })).json;
+check("payment page link comes from the signed record", paid.payLink === "https://razorpay.me/@sampleshop" && paid.total === 240);
+const site = (await anon(`/s/${slug}`)).text;
+check("store has about, hours and delivery sections", ["id=\"about\"", "id=\"visit\"", "10 am to 8 pm", "Indore city"].every((x) => site.includes(x)));
+check("seller text cannot break out of page data", !site.includes("<script>alert(1)"));
+check("store has its own title and search data", site.includes("<title>Sample Malwa Namkeen, Indore</title>") && site.includes("application/ld+json"));
+check("print page loads", (await anon("/studio/print?doc=profile")).status === 200);
+check("AI images need a session", (await anon("/api/image", { style: "festive" })).status === 401);
+check("free-text image prompts rejected", (await owner("/api/image", { style: "draw a famous person" })).status === 400);
+if ((await owner("/api/workspace")).json.imageModel) {
+  const art = await owner("/api/image", { style: "festive" });
+  check("live AI banner image returned", art.status === 200 && art.json.image.startsWith("data:image/jpeg;base64,"));
+} else console.log("--  AI image check skipped: not connected");
+await owner("/api/propose", { commands: [{ type: "set_banner", banner: "data:image/jpeg;base64,/9j/4AAQSkZJRg==" }] });
+ws = await approve();
+check("banner is part of the signed record", ws.published.record.banner?.startsWith("data:image/jpeg") && (await anon(`/s/${slug}`)).text.includes("decorative illustration"));
 ws = (await owner("/api/workspace")).json;
 const target = ws.orders.find((o) => o.method === "upi");
 check("new orders are never marked paid", ws.orders.every((o) => !o.paid));

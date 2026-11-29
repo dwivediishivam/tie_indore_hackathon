@@ -5,13 +5,14 @@ import type { WorkspaceView } from "@/lib/server/view";
 import { ChatPanel } from "./ChatPanel";
 import { ConnectPanel } from "./ConnectPanel";
 import { CreatePanel } from "./CreatePanel";
+import { DocsPanel } from "./DocsPanel";
 import { ActivityPanel, ChecklistPanel, SharePanel } from "./InfoPanels";
 import { OrdersPanel } from "./OrdersPanel";
 import { PassportPanel } from "./PassportPanel";
 
 const PANELS = {
   Store: PassportPanel, Create: CreatePanel, Share: SharePanel, Connect: ConnectPanel,
-  Checklist: ChecklistPanel, Orders: OrdersPanel, Activity: ActivityPanel,
+  Checklist: ChecklistPanel, Docs: DocsPanel, Orders: OrdersPanel, Activity: ActivityPanel,
 };
 
 export default function Studio() {

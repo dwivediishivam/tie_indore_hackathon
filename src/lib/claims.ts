@@ -16,7 +16,7 @@ const CLAIMS: [RegExp, string][] = [
 export const findClaims = (text: string): string[] => CLAIMS.filter(([re]) => re.test(text)).map(([, label]) => label);
 
 export function assertNoUnbackedClaims(command: Command) {
-  const texts = command.type === "set_business" ? [command.fields.name, command.fields.description, command.fields.tagline]
+  const texts = command.type === "set_business" ? [command.fields.name, command.fields.description, command.fields.tagline, command.fields.address, command.fields.hours, command.fields.deliveryArea]
     : command.type === "add_product" ? [command.name]
     : command.type === "set_description" ? [command.description] : [];
   const found = findClaims(texts.filter(Boolean).join(" \n "));

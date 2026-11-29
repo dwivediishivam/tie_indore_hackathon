@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { shareLinks } from "@/lib/exports";
 import { Chip } from "@/components/Chip";
 import { CopyButton, Export, type PanelProps } from "./shared";
 
@@ -30,6 +31,15 @@ export function SharePanel({ data }: PanelProps) {
   return (
     <div className="space-y-4">
       <div className="rounded-xl border p-3 text-sm"><Chip kind="LIVE" /> <b>Storefront</b><br /><a className="break-all text-deep underline" href={`/s/${data.slug}`} target="_blank">{data.storeUrl}</a></div>
+      <div className="rounded-xl border p-3">
+        <h3 className="text-sm font-semibold">Share your store</h3>
+        <p className="text-xs text-muted">Opens each app&apos;s own share screen. You check and post it; nothing is sent for you. Some apps show only the link.</p>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {shareLinks(data.exports.social, data.storeUrl).map(([name, href]) => <a key={name} className="btn-quiet text-xs" href={href} target="_blank" rel="noreferrer">{name}</a>)}
+          <button className="btn-quiet text-xs" onClick={() => { if (navigator.share) void navigator.share({ text: data.exports!.social }).catch(() => {}); else void navigator.clipboard.writeText(data.exports!.social); }}>More apps</button>
+        </div>
+      </div>
+      <Export title="Hindi message" text={data.exports.hindi} link={`https://wa.me/?text=${encodeURIComponent(data.exports.hindi)}`} />
       <Export title="WhatsApp message" text={data.exports.whatsapp} link={`https://wa.me/?text=${encodeURIComponent(data.exports.whatsapp)}`} />
       <Export title="Social caption" text={data.exports.social} />
       <Export title="ONDC-style catalogue (illustrative, not connected)" text={data.exports.ondc} file="catalogue.json" />

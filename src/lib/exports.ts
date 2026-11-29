@@ -8,6 +8,22 @@ export const whatsappText = (r: PublicRecord, storeUrl: string) =>
 export const socialCaption = (r: PublicRecord, storeUrl: string) =>
   `${r.business.name} from ${r.business.city} is now online.\n\n${lines(r)}\n\n${storeUrl}\n\n#${(r.business.city ?? "Local").replace(/\W/g, "")} #ShopLocal`;
 
+export const hindiText = (r: PublicRecord, storeUrl: string) =>
+  `*${r.business.name}* अब ऑनलाइन\n\n${lines(r)}\n\nऑर्डर करने के लिए: ${storeUrl}`;
+
+/** Each opens the platform's own share screen. The owner reviews and posts; nothing is sent automatically. */
+export const shareLinks = (message: string, storeUrl: string) => {
+  const q = encodeURIComponent;
+  return [
+    ["WhatsApp", `https://wa.me/?text=${q(message)}`],
+    ["Telegram", `https://t.me/share/url?url=${q(storeUrl)}&text=${q(message)}`],
+    ["Facebook", `https://www.facebook.com/sharer/sharer.php?u=${q(storeUrl)}`],
+    ["X", `https://twitter.com/intent/tweet?text=${q(message.slice(0, 200))}&url=${q(storeUrl)}`],
+    ["LinkedIn", `https://www.linkedin.com/sharing/share-offsite/?url=${q(storeUrl)}`],
+    ["Email", `mailto:?subject=${q("Our online store")}&body=${q(message)}`],
+  ] as const;
+};
+
 /** Illustrative Beckn-style catalogue. It is not schema-certified and nothing is sent to ONDC. */
 export const ondcStyleCatalogue = (r: PublicRecord) => ({
   _notice: "Illustrative ONDC/Beckn-style export. Not validated against the ONDC specification and not connected to the network.",

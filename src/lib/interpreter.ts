@@ -99,6 +99,12 @@ export function interpret(message: string, passport: Passport): Interpretation {
 
   const named = matchProducts(raw, passport.products);
 
+  const detail = /^(?:set\s+)?(address|pata|timings?|hours|opening hours|delivery area|delivery)\s*(?:is|hai|:|=)\s*(.+)$/i.exec(raw);
+  if (detail) {
+    const key = /^(address|pata)$/i.test(detail[1]) ? "address" : /^delivery/i.test(detail[1]) ? "deliveryArea" : "hours";
+    return validated([{ type: "set_business", fields: { [key]: detail[2] } }]);
+  }
+
   const theme = /\b(?:theme|colour|color|rang)\b/.test(m) ? /\b(red|saffron|orange|green|blue)\b/.exec(m)?.[1] : undefined;
   if (theme) return { commands: [{ type: "set_business", fields: { theme: theme === "orange" ? "saffron" : theme as "red" | "saffron" | "green" | "blue" } }] };
   const tagline = /^(?:set\s+)?tagline\s*(?:is|hai|:|=)?\s+(.+)$/i.exec(raw)?.[1];
