@@ -13,11 +13,18 @@ Team Spambots · TiE Indore **BUILD 2036** · Digital Infrastructure
 | Example shop | https://tieindorehackathon.vercel.app/example |
 | Presentation (.pptx, team design on the official template) | [Download the .pptx](https://github.com/dwivediishivam/tie_indore_hackathon/raw/main/docs/Vyapar_Setu_BUILD2036_Deck.pptx) · [PDF copy](docs/Vyapar_Setu_BUILD2036_Deck.pdf) |
 | Presentation (Claude Slides artifact, same design) | https://claude.ai/artifact/7ysc3R9c6VUTkutCwYMFnc |
+| Presentation served by the live site | https://tieindorehackathon.vercel.app/deck/Vyapar_Setu_BUILD2036_Deck.pptx · https://tieindorehackathon.vercel.app/deck/Vyapar_Setu_BUILD2036_Deck.pdf |
 | Walkthrough video | https://tieindorehackathon.vercel.app/demo.mp4 |
 | GitHub | https://github.com/dwivediishivam/tie_indore_hackathon |
 | Competition | https://hack2skill.com/event/build2036 · https://tieglobalsummit.org/hackathon |
 
-![Landing page](docs/screenshots/01-landing.jpg)
+![The landing page: a shop shutter raised over the demo shop](docs/screenshots/01-landing.jpg)
+
+## The landing page
+
+Designed around an Indian market street and a Bagh printing table: a painted shutter that rolls up as you scroll, one workbench where a chat turns into a photo, shop, seal, poster and order, a cloth you can block-print, a lens over a product photo, and a change book whose seal breaks when tampered with. The type is Anek, Yatra One, Mukta and Courier Prime. The change book is a small SHA-256 demonstration in the browser; real shops use Ed25519 signatures.
+
+![The change book demonstration](docs/screenshots/31-landing-ledger.jpg)
 
 ## The example: Reva Chhaap, Bagh
 

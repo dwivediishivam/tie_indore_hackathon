@@ -57,7 +57,7 @@ export function Money({ data, busy, propose, go }: PanelProps) {
         <div className="card xl:col-span-2">
           <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold">Ready to talk to a lender?</h2><span className="text-sm font-semibold">{score} of {ready.length} ready</span></div>
           <div className="mt-2 h-2 overflow-hidden rounded-full bg-soft"><div className="h-full rounded-full bg-brand transition-all" style={{ width: `${(score / ready.length) * 100}%` }} /></div>
-          <ul className="mt-3 grid gap-1 sm:grid-cols-2">{ready.map(([label, ok, where]) => <li key={label} className="text-sm">{ok ? "✅" : "⬜"} {label}{!ok && where !== "here" && <button className="ml-1 text-xs underline" onClick={() => go(where as "website")}>fix</button>}</li>)}</ul>
+          <ul className="mt-3 grid gap-1 sm:grid-cols-2">{ready.map(([label, ok, where]) => <li key={label} className="text-sm">{ok ? "✓" : "○"} {label}{!ok && where !== "here" && <button className="ml-1 text-xs underline" onClick={() => go(where as "website")}>fix</button>}</li>)}</ul>
           <p className="mt-2 text-xs text-muted">This is a preparation list, not a credit score or a lender&apos;s eligibility rule.</p>
           <div className="mt-3 flex flex-wrap gap-2"><a className="btn" href="/app/print?doc=profile" target="_blank">Open business profile</a><button className="btn-quiet" onClick={() => go("connections")}>See banks and schemes</button></div>
         </div>

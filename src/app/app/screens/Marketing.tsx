@@ -89,7 +89,7 @@ function Writer({ data, busy, propose }: Pick<PanelProps, "data" | "busy" | "pro
 
   return (
     <div className="card">
-      <h2 className="font-semibold">✨ AI writer</h2>
+      <h2 className="font-semibold">AI writer</h2>
       {!data.model ? <p className="mt-1 text-sm text-muted">No AI model is connected. The ready messages below work without one.</p> : (
         <>
           <p className="text-xs text-muted">Unproven claims and unlisted prices are filtered out. Read every word before you post it.</p>

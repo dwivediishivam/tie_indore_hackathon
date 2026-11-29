@@ -80,7 +80,7 @@ export function Build(props: PanelProps & { error: string; sending: string }) {
             <div><h1 className="font-semibold leading-tight">Setu</h1><p className="text-xs text-muted">{data.model ? "Your shop assistant · Hindi, Hinglish, English" : "Built-in commands only: no AI model connected"}</p></div>
           </header>
           <div className="flex-1 space-y-3 overflow-y-auto bg-[#fbf8f2] p-4" aria-live="polite">
-            <Bubble>Namaste! 🙏 I will build your online shop with you. Tell me about your business: what do you make or sell, and where? Type or speak, in any mix of Hindi and English.</Bubble>
+            <Bubble>Namaste! I will build your online shop with you. Tell me about your business: what do you make or sell, and where? Type or speak, in any mix of Hindi and English.</Bubble>
             {empty && (
               <div className="space-y-2 pl-1">
                 {!data.passport.products.length && (
@@ -113,10 +113,10 @@ export function Build(props: PanelProps & { error: string; sending: string }) {
             <ProposalCard data={data} busy={busy} call={call} compact={tray.length > 0} />
             {(error || uploadError) && <p role="alert" className="text-sm text-deep">{error || uploadError}</p>}
             <form className="flex items-end gap-2" onSubmit={(e) => { e.preventDefault(); void send(message); }}>
-              <div ref={picker}><UploadButton className="btn-quiet size-11 shrink-0 !p-0 text-lg" onUploaded={(paths) => setTray((t) => [...t, ...paths])} onError={setUploadError}><span aria-hidden>📷</span><span className="sr-only">Add product photos</span></UploadButton></div>
+              <div ref={picker}><UploadButton className="btn-quiet size-11 shrink-0 !p-0 text-lg" onUploaded={(paths) => setTray((t) => [...t, ...paths])} onError={setUploadError}><svg aria-hidden viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 8h4l2-3h6l2 3h4v11H3z" /><circle cx="12" cy="13" r="3.5" /></svg><span className="sr-only">Add product photos</span></UploadButton></div>
               <textarea className="field max-h-28 min-h-11 min-w-0 flex-1 resize-none" rows={1} aria-label="Message" maxLength={1500} placeholder="Message Setu…" value={message}
                 onChange={(e) => setMessage(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send(message); } }} />
-              {voice && <button type="button" className={`btn-quiet size-11 shrink-0 !p-0 text-lg ${listening ? "border-brand bg-red-50" : ""}`} aria-pressed={listening} title="Voice input uses your browser's speech service, which may send audio to the browser maker" onClick={listen}><span aria-hidden>{listening ? "■" : "🎤"}</span><span className="sr-only">Voice input</span></button>}
+              {voice && <button type="button" className={`btn-quiet size-11 shrink-0 !p-0 text-lg ${listening ? "border-brand bg-red-50" : ""}`} aria-pressed={listening} title="Voice input uses your browser's speech service, which may send audio to the browser maker" onClick={listen}>{listening ? <span aria-hidden>■</span> : <svg aria-hidden viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>}<span className="sr-only">Voice input</span></button>}
               <button className="btn h-11 shrink-0" disabled={busy || !message.trim()}>Send</button>
             </form>
             <p className="text-[11px] text-muted">Nothing changes until you press Apply. {data.model && `Messages go to the AI model ${data.model}; long numbers, UPI IDs and emails are hidden from it.`}</p>

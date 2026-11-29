@@ -53,7 +53,7 @@ export function Connections({ data, busy, call, go }: PanelProps) {
           <div role="dialog" aria-label={`Connect ${open.name}`} className="w-full max-w-lg rounded-3xl bg-white p-5" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-start justify-between gap-3"><div><h2 className="font-display text-2xl font-semibold">{open.name}</h2><p className="text-sm text-muted">{open.what}</p></div><button className="btn-quiet text-xs" onClick={() => setOpenId(null)}>Close</button></div>
             <h3 className="mt-4 text-sm font-semibold">What your record has ready</h3>
-            <ul className="mt-1 space-y-1">{open.needs.map((n) => <li key={n.label} className="text-sm">{n.met ? "✅" : "⬜"} {n.label}</li>)}</ul>
+            <ul className="mt-1 space-y-1">{open.needs.map((n) => <li key={n.label} className="text-sm">{n.met ? "✓" : "○"} {n.label}</li>)}</ul>
             <p className="mt-1 text-xs text-muted">This is not the service&apos;s official eligibility list. Read its requirements on its own site.</p>
             <h3 className="mt-3 text-sm font-semibold">What a live connection would share</h3>
             <ul className="mt-1 list-disc pl-5 text-sm">{open.shares.map((s) => <li key={s}>{s}</li>)}</ul>
