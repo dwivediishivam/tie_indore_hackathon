@@ -1,15 +1,41 @@
 @import "tailwindcss";
 @theme {
-  --color-brand: #e30613;
-  --color-deep: #980000;
-  --color-ink: #202729;
-  --color-muted: #616161;
-  --color-soft: #f3f3f3;
+  --color-brand: #a5261c;
+  --color-deep: #6d140f;
+  --color-ink: #211b18;
+  --color-muted: #6a605a;
+  --color-soft: #f4efe6;
+  --color-paper: #fbf6ec;
+  --color-indigo-dye: #1d2a52;
+  --color-night: #120f1c;
+  --color-marigold: #f2a93b;
+  --font-display: var(--font-fraunces), Georgia, serif;
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
 }
-body { background: #fff; color: var(--color-ink); font-family: Poppins, ui-sans-serif, system-ui, sans-serif; }
+body { background: #fff; color: var(--color-ink); font-family: var(--font-sans); }
 @layer components {
   .card { @apply rounded-2xl border border-neutral-200 bg-white p-4; }
-  .btn { @apply inline-flex items-center justify-center rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-white disabled:opacity-40; }
-  .btn-quiet { @apply inline-flex items-center justify-center rounded-xl border border-neutral-300 px-3 py-2 text-sm font-medium disabled:opacity-40; }
-  .field { @apply w-full rounded-xl border border-neutral-300 px-3 py-2 text-sm; }
+  .btn { @apply inline-flex items-center justify-center rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-white transition hover:bg-deep disabled:opacity-40; }
+  .btn-quiet { @apply inline-flex items-center justify-center rounded-xl border border-neutral-300 bg-white px-3 py-2 text-sm font-medium transition hover:border-neutral-500 disabled:opacity-40; }
+  .field { @apply w-full rounded-xl border border-neutral-300 bg-white px-3 py-2 text-sm; }
 }
+
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes marquee { to { transform: translateX(-50%); } }
+@keyframes drift { to { background-position: 480px 480px; } }
+@keyframes stamp { 0% { opacity: 0; transform: scale(1.5) rotate(-14deg); } 60% { opacity: 1; transform: scale(0.94) rotate(-7deg); } 100% { opacity: 1; transform: scale(1) rotate(-8deg); } }
+@keyframes float { 50% { transform: translateY(-12px); } }
+.rise { animation: rise 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.stamp { animation: stamp 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.marquee { animation: marquee 48s linear infinite; }
+.drift { animation: drift 60s linear infinite; }
+.floaty { animation: float 7s ease-in-out infinite; }
+.reveal { opacity: 0; transform: translateY(28px); transition: opacity 0.8s ease, transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.reveal.shown { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto !important; }
+  .rise, .stamp, .marquee, .drift, .floaty { animation: none; }
+  .reveal { opacity: 1; transform: none; transition: none; }
+}
+html { scroll-behavior: smooth; }
+@media print { .reveal { opacity: 1; transform: none; } }

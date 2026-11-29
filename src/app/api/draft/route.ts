@@ -7,7 +7,7 @@ export async function POST(request: Request) {
   return handle(async () => {
     const id = await requireOwner();
     rateLimit(`draft:${id}`, 10);
-    const { kind, productId } = await body(request, z.object({ kind: z.enum(["tagline", "description", "caption"]), productId: z.string().optional() }));
+    const { kind, productId } = await body(request, z.object({ kind: z.enum(["tagline", "description", "caption", "whatsapp", "festival"]), productId: z.string().optional() }));
     if (!modelName()) throw new HttpError(503, "No AI model is connected.");
     const ws = await store().load(id);
     if (!ws) throw new HttpError(404, "Workspace not found.");

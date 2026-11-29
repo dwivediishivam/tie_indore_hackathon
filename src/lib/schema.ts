@@ -1,7 +1,10 @@
 import { z } from "zod";
 
 const text = (max: number) => z.string().trim().min(1).max(max);
-const image = (max: number) => z.string().max(max).regex(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/);
+
+/** Images live in private storage under the shop's own folder; the file name is the SHA-256 of the bytes. */
+export const MEDIA_PATH = /^\/media\/shop-[0-9a-f]{10}\/[0-9a-f]{64}\.(jpg|png|webp)$/;
+export const mediaPath = z.string().regex(MEDIA_PATH, "That image is not one of your uploads.");
 
 /** Only known payment providers, so a store page cannot be used to send buyers to an arbitrary site. */
 export const PAYMENT_HOSTS = ["razorpay.me", "rzp.io", "pages.razorpay.com", "payments.cashfree.com", "pmny.in", "paytm.me", "buy.stripe.com"];
@@ -12,13 +15,21 @@ export function isPaymentLink(value: string): boolean {
   } catch { return false; }
 }
 
+export const KINDS = ["handicraft_textile", "food_manufacturer", "other_goods"] as const;
+export const THEMES_LIST = ["madder", "indigo", "ink", "red", "saffron", "green", "blue"] as const;
+export const TEMPLATES = ["heritage", "bazaar", "gallery"] as const;
+
 export const businessSchema = z.object({
   name: text(80),
   ownerName: text(80),
-  kind: z.enum(["food_manufacturer", "other_goods"]),
+  kind: z.enum(KINDS),
   description: text(300),
   tagline: text(90),
-  theme: z.enum(["red", "saffron", "green", "blue"]),
+  theme: z.enum(THEMES_LIST),
+  template: z.enum(TEMPLATES),
+  headline: text(90),
+  story: text(900),
+  announcement: text(140),
   city: text(60),
   state: text(60),
   whatsapp: z.string().trim().regex(/^[6-9]\d{9}$/, "Use a 10-digit Indian mobile number"),
@@ -35,50 +46,68 @@ export const businessSchema = z.object({
   paymentLink: z.string().trim().max(200).refine(isPaymentLink, `Use an https payment page from: ${PAYMENT_HOSTS.join(", ")}`),
 }).partial();
 
+export const price = z.number().positive().max(1_000_000);
+
 export const productSchema = z.object({
   id: z.string(),
   name: text(60),
-  price: z.number().positive().max(1_000_000),
-  unit: text(20),
+  price,
+  unit: text(30),
   inStock: z.boolean(),
-  description: text(200).optional(),
-  photo: image(100_000).optional(),
+  description: text(300).optional(),
+  category: text(40).optional(),
+  /** The picture shown first. */
+  photo: mediaPath.optional(),
+  /** The owner's own unedited picture, shown to buyers whenever `photo` was restyled by AI. */
+  original: mediaPath.optional(),
+  aiPhoto: z.boolean().optional(),
 });
+
+export const faqSchema = z.array(z.strictObject({ q: text(140), a: text(400) })).max(8);
 
 /** The only writes the system understands. Anything else, from any source, is rejected. */
 export const commandSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("set_business"), fields: businessSchema.strict() }),
-  z.strictObject({ type: z.literal("add_product"), name: text(60), price: productSchema.shape.price, unit: text(20) }),
-  z.strictObject({ type: z.literal("set_price"), productId: z.string(), price: productSchema.shape.price }),
+  z.strictObject({ type: z.literal("add_product"), id: z.uuid().optional(), name: text(60), price, unit: text(30), description: text(300).optional(), category: text(40).optional() }),
+  z.strictObject({ type: z.literal("set_price"), productId: z.string(), price }),
   z.strictObject({ type: z.literal("set_stock"), productId: z.string(), inStock: z.boolean() }),
-  z.strictObject({ type: z.literal("set_description"), productId: z.string(), description: text(200) }),
+  z.strictObject({ type: z.literal("set_description"), productId: z.string(), description: text(300) }),
+  z.strictObject({ type: z.literal("set_category"), productId: z.string(), category: text(40) }),
   z.strictObject({ type: z.literal("remove_product"), productId: z.string() }),
-  z.strictObject({ type: z.literal("set_photo"), productId: z.string(), photo: productSchema.shape.photo.unwrap() }),
-  z.strictObject({ type: z.literal("set_banner"), banner: image(100_000).nullable() }),
+  z.strictObject({ type: z.literal("set_photo"), productId: z.string(), photo: mediaPath, original: mediaPath.optional(), aiPhoto: z.boolean().optional() }),
+  z.strictObject({ type: z.literal("set_banner"), banner: mediaPath.nullable(), ai: z.boolean().optional() }),
+  z.strictObject({ type: z.literal("set_gallery"), gallery: mediaPath.array().max(6), ai: z.boolean().optional() }),
+  z.strictObject({ type: z.literal("set_faq"), faq: faqSchema }),
   z.strictObject({ type: z.literal("publish") }),
 ]);
 
 export type Business = z.infer<typeof businessSchema>;
 export type Product = z.infer<typeof productSchema>;
 export type Command = z.infer<typeof commandSchema>;
+export type Faq = z.infer<typeof faqSchema>;
 
 export interface Passport {
   business: Business;
   products: Product[];
-  /** Decorative store banner. Never a product photo. */
+  /** Large picture at the top of the website. Never shown as a product. */
   banner?: string;
+  bannerAi?: boolean;
+  gallery?: string[];
+  galleryAi?: boolean;
+  faq?: Faq;
 }
 
+export const PUBLIC_FIELDS = ["name", "description", "tagline", "theme", "template", "headline", "story", "announcement", "kind", "city", "state",
+  "whatsapp", "upiId", "fssaiNumber", "gstin", "address", "hours", "deliveryArea", "paymentLink"] as const;
+
 /** What gets signed and shown publicly. Owner name, turnover and tax answers stay private. */
-export interface PublicRecord {
-  schema: "vyapar-setu/public-record@1";
+export interface PublicRecord extends Omit<Passport, "business"> {
+  schema: "vyapar-setu/public-record@2";
   slug: string;
   version: number;
   issuedAt: string;
   assurance: "self-declared";
-  business: Pick<Business, "name" | "description" | "tagline" | "theme" | "city" | "state" | "whatsapp" | "upiId" | "fssaiNumber" | "gstin" | "address" | "hours" | "deliveryArea" | "paymentLink">;
-  products: Product[];
-  banner?: string;
+  business: Pick<Business, (typeof PUBLIC_FIELDS)[number]>;
 }
 
 export interface SignedRecord {
@@ -105,7 +134,7 @@ export interface Proposal {
   preview: Change[];
 }
 
-export interface Change { label: string; before: string; after: string }
+export interface Change { label: string; before: string; after: string; image?: string }
 
 export type OrderStatus = "new" | "accepted" | "fulfilled" | "cancelled";
 export type PaymentMethod = "whatsapp" | "upi" | "link" | "simulated";
@@ -124,7 +153,15 @@ export interface Order {
 /** The owner's private note of where they are with an outside service. */
 export type Progress = "started" | "applied" | "done";
 
-export interface ChatMessage { role: "owner" | "setu"; text: string }
+export interface ChatMessage {
+  role: "owner" | "setu";
+  text: string;
+  images?: string[];
+  /** Quick replies offered under an assistant message. */
+  suggestions?: string[];
+  /** A button that takes the owner to the right screen. */
+  action?: "photos" | "banner" | "website" | "publish" | "share";
+}
 
 export interface Workspace {
   id: string;
@@ -137,10 +174,14 @@ export interface Workspace {
   orders: Order[];
   chat: ChatMessage[];
   progress: Record<string, Progress>;
+  /** Every image this workspace owns. */
+  media: string[];
+  /** Connectors switched to sandbox mode. No data leaves the platform. */
+  sandbox: Record<string, string>;
 }
 
 export const emptyWorkspace = (id: string, slug: string): Workspace => ({
   id, slug, version: 0,
   passport: { business: {}, products: [] },
-  pending: null, published: null, ledger: [], orders: [], chat: [], progress: {},
+  pending: null, published: null, ledger: [], orders: [], chat: [], progress: {}, media: [], sandbox: {},
 });

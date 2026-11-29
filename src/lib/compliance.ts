@@ -29,6 +29,13 @@ export function checklist(b: Business): ChecklistItem[] {
       why: "FSSAI lists e-commerce as its own business type needing a Central Licence. Whether that applies to a maker selling its own food online must be confirmed with FSSAI or an adviser.",
       source: { label: "FoSCoS kind-of-business eligibility (April 2026)", url: "https://foscos.fssai.gov.in/assets/docs/Revised_2ndApril2026KindofBusinessEligibility.pdf" },
     });
+  } else if (b.kind === "handicraft_textile") {
+    items.push({ id: "gi", title: "Using a GI name such as Bagh Print", status: "confirm",
+      why: "Bagh Prints of Madhya Pradesh is a registered geographical indication. Confirm whether you must be listed as an authorised user before you present goods as GI products. This platform blocks GI-tag claims because it cannot check them.",
+      source: { label: "IP India (Geographical Indications Registry)", url: "https://ipindia.gov.in/" } });
+    items.push({ id: "odop", title: "District speciality support (ODOP)", status: "optional",
+      why: "Bagh prints appear in the government's One District One Product listing for Dhar. Ask your District Industries Centre what support applies to you.",
+      source: { label: "ODOP listing on india.gov.in", url: "https://www.india.gov.in/explore-india/odop/details/bagh-prints-of-madhya-pradesh" } });
   } else if (!b.kind) {
     items.push({ id: "kind", title: "Tell us what you make or sell", status: "confirm", why: "Licence rules depend on the business type.", source: FSSAI_ORDER });
   }

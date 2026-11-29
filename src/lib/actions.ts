@@ -2,21 +2,23 @@ import { randomUUID, type KeyObject } from "node:crypto";
 import { appendEntry } from "./ledger.ts";
 import { assertNoUnbackedClaims } from "./claims.ts";
 import { signRecord } from "./signing.ts";
-import { commandSchema, type Change, type Command, type Passport, type Proposal, type PublicRecord, type Workspace } from "./schema.ts";
+import { commandSchema, MEDIA_PATH, PUBLIC_FIELDS, type Change, type Command, type Passport, type Proposal, type PublicRecord, type Workspace } from "./schema.ts";
 
 import { ActionError } from "./errors.ts";
 export { ActionError };
 
 const FIELD_LABELS: Record<string, string> = {
-  name: "Business name", tagline: "Tagline", theme: "Store colour", ownerName: "Owner name (private)", kind: "Business type", description: "Description",
-  city: "City", state: "State", whatsapp: "WhatsApp number (public)", upiId: "UPI ID (public)",
+  name: "Business name", tagline: "Tagline", theme: "Colour palette", template: "Website design", headline: "Website headline",
+  story: "Our story", announcement: "Announcement bar", ownerName: "Owner name (private)", kind: "Business type", description: "Short description",
+  city: "Town or city", state: "State", whatsapp: "WhatsApp number (public)", upiId: "UPI ID (public)",
   fssaiNumber: "FSSAI number (public, self-declared)", gstin: "GSTIN (public, self-declared)",
   turnoverRupees: "Yearly turnover (private)", sellsOnMarketplaces: "Sells through e-commerce platforms",
   sellsOutsideState: "Sells outside the state", prepackaged: "Sells pre-packed goods",
   address: "Shop address (public)", hours: "Opening hours (public)", deliveryArea: "Delivery area (public)", paymentLink: "Payment page link (public)",
 };
 
-const show = (v: unknown) => (v === undefined ? "not set" : typeof v === "boolean" ? (v ? "yes" : "no") : String(v));
+const KIND_NAMES: Record<string, string> = { handicraft_textile: "Handicraft or textiles", food_manufacturer: "Food products", other_goods: "Other goods" };
+const show = (v: unknown, key?: string) => (v === undefined ? "not set" : typeof v === "boolean" ? (v ? "yes" : "no") : key === "kind" ? KIND_NAMES[String(v)] : String(v));
 const rupees = (n: number) => `₹${n.toLocaleString("en-IN")}`;
 
 function productOf(passport: Passport, id: string) {
@@ -38,17 +40,21 @@ export function apply(passport: Passport, commands: Command[]): { passport: Pass
         for (const [k, v] of Object.entries(c.fields)) {
           const before = (next.business as Record<string, unknown>)[k];
           if (before === v) continue;
-          changes.push({ label: FIELD_LABELS[k] ?? k, before: show(before), after: show(v) });
+          changes.push({ label: FIELD_LABELS[k] ?? k, before: show(before, k), after: show(v, k) });
           (next.business as Record<string, unknown>)[k] = v;
         }
         break;
-      case "add_product":
-        if (next.products.length >= 30) throw new ActionError("The prototype supports up to 30 products.");
+      case "add_product": {
+        if (next.products.length >= 30) throw new ActionError("This version supports up to 30 products.");
         if (next.products.some((p) => p.name.toLowerCase() === c.name.toLowerCase()))
           throw new ActionError(`"${c.name}" is already in the catalogue. Change its price instead.`);
-        next.products.push({ id: randomUUID(), name: c.name, price: c.price, unit: c.unit, inStock: true });
+        next.products.push({
+          id: c.id ?? randomUUID(), name: c.name, price: c.price, unit: c.unit, inStock: true,
+          ...(c.description ? { description: c.description } : {}), ...(c.category ? { category: c.category } : {}),
+        });
         changes.push({ label: `New product: ${c.name}`, before: "not listed", after: `${rupees(c.price)} / ${c.unit}` });
         break;
+      }
       case "set_price": {
         const p = productOf(next, c.productId);
         if (p.price === c.price) break;
@@ -63,11 +69,14 @@ export function apply(passport: Passport, commands: Command[]): { passport: Pass
         p.inStock = c.inStock;
         break;
       }
-      case "set_description": {
+      case "set_description":
+      case "set_category": {
         const p = productOf(next, c.productId);
-        if (p.description === c.description) break;
-        changes.push({ label: `Description of ${p.name}`, before: show(p.description), after: c.description });
-        p.description = c.description;
+        const key = c.type === "set_description" ? "description" : "category";
+        const value = c.type === "set_description" ? c.description : c.category;
+        if (p[key] === value) break;
+        changes.push({ label: `${key === "description" ? "Description" : "Collection"} of ${p.name}`, before: show(p[key]), after: value });
+        p[key] = value;
         break;
       }
       case "remove_product": {
@@ -78,14 +87,29 @@ export function apply(passport: Passport, commands: Command[]): { passport: Pass
       }
       case "set_photo": {
         const p = productOf(next, c.productId);
-        changes.push({ label: `Photo of ${p.name}`, before: p.photo ? "current photo" : "no photo", after: "new photo" });
+        if (c.aiPhoto && !c.original) throw new ActionError("An AI-styled photo must keep your original photo.");
+        if (p.photo === c.photo) break;
+        changes.push({ label: `Photo of ${p.name}`, before: p.photo ? "current photo" : "no photo", after: c.aiPhoto ? "AI-styled photo (original kept)" : "your photo", image: c.photo });
         p.photo = c.photo;
+        if (c.original) p.original = c.original; else delete p.original;
+        if (c.aiPhoto) p.aiPhoto = true; else delete p.aiPhoto;
         break;
       }
       case "set_banner":
         if ((next.banner ?? null) === c.banner) break;
-        changes.push({ label: "Store banner (decorative, not a product photo)", before: next.banner ? "current banner" : "no banner", after: c.banner ? "new banner" : "removed" });
-        if (c.banner) next.banner = c.banner; else delete next.banner;
+        changes.push({ label: "Website cover picture", before: next.banner ? "current picture" : "none", after: c.banner ? (c.ai ? "AI illustration" : "your picture") : "removed", image: c.banner ?? undefined });
+        if (c.banner) { next.banner = c.banner; next.bannerAi = Boolean(c.ai); }
+        else { delete next.banner; delete next.bannerAi; }
+        break;
+      case "set_gallery":
+        if (JSON.stringify(next.gallery ?? []) === JSON.stringify(c.gallery)) break;
+        changes.push({ label: "Gallery", before: `${next.gallery?.length ?? 0} pictures`, after: `${c.gallery.length} pictures`, image: c.gallery[0] });
+        next.gallery = c.gallery; next.galleryAi = Boolean(c.ai);
+        break;
+      case "set_faq":
+        if (JSON.stringify(next.faq ?? []) === JSON.stringify(c.faq)) break;
+        changes.push({ label: "Questions and answers", before: `${next.faq?.length ?? 0} questions`, after: c.faq.map((f) => f.q).join(" · ") || "none" });
+        next.faq = c.faq;
         break;
       case "publish":
         publish = true;
@@ -95,7 +119,7 @@ export function apply(passport: Passport, commands: Command[]): { passport: Pass
   if (publish) {
     const missing = missingForPublish(next);
     if (missing.length) throw new ActionError(`Before publishing, add: ${missing.join(", ")}.`);
-    changes.push({ label: "Storefront", before: "current version", after: "publish and sign" });
+    changes.push({ label: "Website", before: "current version", after: "publish and sign" });
   }
   return { passport: next, changes, publish };
 }
@@ -103,28 +127,50 @@ export function apply(passport: Passport, commands: Command[]): { passport: Pass
 export function missingForPublish({ business, products }: Passport): string[] {
   const missing: string[] = [];
   if (!business.name) missing.push("business name");
-  if (!business.city) missing.push("city");
+  if (!business.city) missing.push("town or city");
   if (!business.whatsapp) missing.push("WhatsApp number");
   if (!products.length) missing.push("at least one product");
   return missing;
 }
 
-export function propose(ws: Workspace, commands: Command[], source: Proposal["source"]): Proposal {
-  const { changes } = apply(ws.passport, commands);
-  if (!changes.length) throw new ActionError("Nothing would change.");
-  return { id: randomUUID(), baseVersion: ws.version, source, commands, preview: changes };
+/** Every image a set of commands refers to. */
+export const mediaIn = (commands: unknown): string[] =>
+  [...JSON.stringify(commands).matchAll(/"(\/media\/[^"]+)"/g)].map((m) => m[1]).filter((p) => MEDIA_PATH.test(p));
+
+/** A workspace may only point at its own images, so one shop cannot use or reveal another's. */
+export function assertOwnMedia(ws: Workspace, commands: Command[]) {
+  const owned = new Set(ws.media ?? []);
+  if (!mediaIn(commands).every((p) => owned.has(p))) throw new ActionError("That image is not one of your uploads.");
 }
 
-export function toPublicRecord(slug: string, version: number, { business: b, products, banner }: Passport, issuedAt: string): PublicRecord {
+export function propose(ws: Workspace, commands: Command[], source: Proposal["source"]): Proposal {
+  // New products get their id now, so later messages can refer to them before approval.
+  const withIds = commands.map((c) => (c.type === "add_product" && !c.id ? { ...c, id: randomUUID() } : c));
+  if (withIds.length > 80) throw new ActionError("That is a lot of changes at once. Apply the current preview first.");
+  assertOwnMedia(ws, withIds);
+  const { changes } = apply(ws.passport, withIds);
+  if (!changes.length) throw new ActionError("Nothing would change.");
+  return { id: randomUUID(), baseVersion: ws.version, source, commands: withIds, preview: changes };
+}
+
+/** Adds to a waiting preview instead of replacing it, so nothing the owner said gets lost. */
+export function proposeMore(ws: Workspace, commands: Command[], source: Proposal["source"]): Proposal {
+  const waiting = ws.pending && ws.pending.baseVersion === ws.version ? ws.pending.commands : [];
+  return propose(ws, [...waiting, ...commands], source);
+}
+
+/** The passport as it would look if the waiting preview were applied. */
+export function draftPassport(ws: Workspace): Passport {
+  if (!ws.pending || ws.pending.baseVersion !== ws.version) return ws.passport;
+  try { return apply(ws.passport, ws.pending.commands).passport; } catch { return ws.passport; }
+}
+
+export function toPublicRecord(slug: string, version: number, passport: Passport, issuedAt: string): PublicRecord {
+  const { business, ...site } = structuredClone(passport);
   return {
-    schema: "vyapar-setu/public-record@1", slug, version, issuedAt, assurance: "self-declared",
-    business: {
-      name: b.name, description: b.description, tagline: b.tagline, theme: b.theme, city: b.city, state: b.state,
-      whatsapp: b.whatsapp, upiId: b.upiId, fssaiNumber: b.fssaiNumber, gstin: b.gstin,
-      address: b.address, hours: b.hours, deliveryArea: b.deliveryArea, paymentLink: b.paymentLink,
-    },
-    products: structuredClone(products),
-    ...(banner ? { banner } : {}),
+    ...site,
+    schema: "vyapar-setu/public-record@2", slug, version, issuedAt, assurance: "self-declared",
+    business: Object.fromEntries(PUBLIC_FIELDS.filter((k) => business[k] !== undefined).map((k) => [k, business[k]])),
   };
 }
 
@@ -133,14 +179,13 @@ export function approve(ws: Workspace, proposalId: string, key: KeyObject, now =
   const pending = ws.pending;
   if (!pending || pending.id !== proposalId) throw new ActionError("This proposal is no longer pending.");
   if (pending.baseVersion !== ws.version) throw new ActionError("The record changed after this preview. Please ask again.");
+  assertOwnMedia(ws, pending.commands);
   const { passport, publish } = apply(ws.passport, pending.commands);
   const version = ws.version + 1;
   const live = publish || ws.published !== null;
-  // Photos are large, so the log keeps a marker instead of the image bytes.
-  const logged = pending.commands.map((c) => (c.type === "set_photo" ? { ...c, photo: "[image]" } : c.type === "set_banner" && c.banner ? { ...c, banner: "[image]" } : c));
   return {
     ...ws, passport, version, pending: null,
     published: live ? signRecord(toPublicRecord(ws.slug, version, passport, now), key) : null,
-    ledger: appendEntry(ws.ledger, pending.source, logged, now),
+    ledger: appendEntry(ws.ledger, pending.source, pending.commands, now),
   };
 }

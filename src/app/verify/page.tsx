@@ -1,6 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { Buta } from "@/components/motifs";
 
 export default function Verify() {
   const [text, setText] = useState("");
@@ -39,9 +41,10 @@ export default function Verify() {
 
   const tone = { good: "bg-green-100 text-green-900", stale: "bg-amber-100 text-amber-900", bad: "bg-red-100 text-red-900" };
   return (
-    <main className="mx-auto max-w-3xl px-4 py-6">
-      <h1 className="text-2xl font-bold">Check a signed record</h1>
-      <p className="mt-1 text-sm text-muted">Paste a record, or open this page from a storefront. The public key is at <a className="underline" href="/api/public-key">/api/public-key</a>.</p>
+    <main className="mx-auto max-w-3xl px-4 py-8">
+      <Link href="/" className="inline-flex items-center gap-2 font-display text-lg font-semibold"><Buta className="size-5 text-brand" />Vyapar <span className="text-brand">Setu</span></Link>
+      <h1 className="mt-6 font-display text-3xl font-semibold">Check a signed website</h1>
+      <p className="mt-1 text-sm text-muted">Paste a record, or open this page from a shop website. The public key is at <a className="underline" href="/api/public-key">/api/public-key</a>.</p>
       <textarea aria-label="Signed record JSON" className="field mt-4 h-80 font-mono text-xs" value={text} onChange={(e) => { setText(e.target.value); setResult(null); }} />
       <div className="mt-3 flex flex-wrap gap-2">
         <button className="btn" disabled={!text} onClick={check}>Verify</button>

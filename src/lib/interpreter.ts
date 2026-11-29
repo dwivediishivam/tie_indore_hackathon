@@ -42,7 +42,7 @@ function parseAddProduct(m: string): Command | null {
   return { type: "add_product", name: title(name), price: toNumber(price[1]), unit: unit?.[1].trim() ?? "pack" };
 }
 
-function parseBusiness(message: string): Record<string, unknown> {
+export function parseBusiness(message: string): Record<string, unknown> {
   const f: Record<string, unknown> = {};
   const grab = (re: RegExp) => re.exec(message)?.[1]?.trim();
   const name = grab(/(?:business|shop|dukaan|dukan|company|brand)(?:\s+ka)?\s+(?:name|naam)\s*(?:is|hai|:|=)?\s+(.+?)(?:\s+hai)?(?=[.,;]|$)/i);
@@ -71,11 +71,15 @@ function parseBusiness(message: string): Record<string, unknown> {
     [/\bbhopal\b/, "Bhopal", "Madhya Pradesh"], [/\bratlam\b(?!i)/, "Ratlam", "Madhya Pradesh"],
     [/\bdewas\b/, "Dewas", "Madhya Pradesh"], [/\bgwalior\b/, "Gwalior", "Madhya Pradesh"],
     [/\bjabalpur\b/, "Jabalpur", "Madhya Pradesh"],
+    [/\bmaheshwar\b(?!i)/, "Maheshwar", "Madhya Pradesh"], [/\bchanderi\b(?! (?:sare|silk))/, "Chanderi", "Madhya Pradesh"],
+    [/\b(?:from|in) bagh\b|\bbagh (?:village|gaon|se|mein|me)\b/, "Bagh", "Madhya Pradesh"],
   ];
   const place = places.find(([re]) => re.test(m));
   if (place) { f.city = place[1]; f.state = place[2]; }
   if (/\b(namkeen|sev|sweets?|mithai|snacks?|food|pickle|achaar|papad|masala|bakery|khana)\b|नमकीन/.test(m) && /\b(business|dukaan|dukan|shop|company|kaam|karobar|unit)\b|बिज़नेस|व्यापार/.test(m))
     f.kind = "food_manufacturer";
+  else if (/\b(saree|sari|sarees|dupatta|kapda|kapde|cloth|clothes|textile|handloom|handicraft|block print\w*|bagh print\w*|garments?|boutique|craft)\b|कपड़/.test(m) && /\b(business|dukaan|dukan|shop|company|kaam|karobar|unit|sell|bechte|banate|make)\b|बिज़नेस|व्यापार/.test(m))
+    f.kind = "handicraft_textile";
 
   const no = /\b(no|not|nahi|nahin|don't|dont|do not|without)\b/.test(m);
   if (/\b(marketplace|marketplaces|amazon|flipkart|zomato|swiggy|e-commerce|ecommerce)\b/.test(m) && /\b(sell|selling|bechta|bechti|bechte|bechna)\b/.test(m)) f.sellsOnMarketplaces = !no;
@@ -105,8 +109,12 @@ export function interpret(message: string, passport: Passport): Interpretation {
     return validated([{ type: "set_business", fields: { [key]: detail[2] } }]);
   }
 
-  const theme = /\b(?:theme|colour|color|rang)\b/.test(m) ? /\b(red|saffron|orange|green|blue)\b/.exec(m)?.[1] : undefined;
-  if (theme) return { commands: [{ type: "set_business", fields: { theme: theme === "orange" ? "saffron" : theme as "red" | "saffron" | "green" | "blue" } }] };
+  const colour = /\b(?:theme|colour|color|rang)\b/.test(m) ? /\b(madder|maroon|indigo|ink|black|charcoal|red|saffron|orange|green|blue)\b/.exec(m)?.[1] : undefined;
+  const design = /\b(?:design|template|layout|style)\b/.test(m) ? /\b(heritage|bazaar|gallery)\b/.exec(m)?.[1] : undefined;
+  if (colour || design) {
+    const alias: Record<string, string> = { orange: "saffron", maroon: "madder", black: "ink", charcoal: "ink" };
+    return validated([{ type: "set_business", fields: { ...(colour ? { theme: alias[colour] ?? colour } : {}), ...(design ? { template: design } : {}) } }]);
+  }
   const tagline = /^(?:set\s+)?tagline\s*(?:is|hai|:|=)?\s+(.+)$/i.exec(raw)?.[1];
   if (tagline) return validated([{ type: "set_business", fields: { tagline } }]);
   const describe = /^(?:describe|description (?:for|of))\s+(.+?)\s*:\s*(.+)$/i.exec(raw);

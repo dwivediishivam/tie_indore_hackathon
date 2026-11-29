@@ -1,0 +1,133 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { Buta } from "@/components/motifs";
+import { PhotoStudio, UploadButton } from "../PhotoStudio";
+import { ProposalCard } from "../Proposal";
+import { post, type PanelProps, type ScreenId } from "../shared";
+import { Preview } from "./Preview";
+
+const STARTERS = [
+  "My shop is called Narmada Weaves, I sell handloom sarees from Maheshwar",
+  "Mera Indore mein namkeen ka business hai, online bechna hai",
+  "I make block print dupattas in Bagh village and want a website",
+];
+const ACTIONS: Record<string, [string, ScreenId | null]> = {
+  photos: ["Add product photos", null], banner: ["Make a cover picture", "website"], website: ["Edit website design", "website"],
+  publish: ["Publish my website", null], share: ["Share and make posters", "marketing"],
+};
+
+type Recognition = { lang: string; interimResults: boolean; start(): void; stop(): void; onresult: (e: { results: { 0: { 0: { transcript: string } } } }) => void; onend: () => void; onerror: () => void };
+
+export function Build(props: PanelProps & { error: string; sending: string }) {
+  const { data, busy, go, say, call, propose, error, sending } = props;
+  const [message, setMessage] = useState("");
+  const [tray, setTray] = useState<string[]>([]);
+  const [uploadError, setUploadError] = useState("");
+  const [demoBusy, setDemoBusy] = useState(false);
+  const [view, setView] = useState<"chat" | "preview">("chat");
+  const [listening, setListening] = useState(false);
+  const [voice, setVoice] = useState<(new () => Recognition) | null>(null);
+  const recognition = useRef<Recognition | null>(null);
+  const end = useRef<HTMLDivElement>(null);
+  const picker = useRef<HTMLDivElement>(null);
+  const empty = !data.chat.length && !sending;
+
+  useEffect(() => {
+    const w = window as unknown as Record<string, new () => Recognition>;
+    const found = w.SpeechRecognition ?? w.webkitSpeechRecognition;
+    if (found) setVoice(() => found);
+    return () => recognition.current?.stop();
+  }, []);
+  useEffect(() => { if (!empty) end.current?.scrollIntoView({ block: "end" }); }, [data.chat.length, data.pending?.id, sending, tray.length, empty]);
+
+  /** Speech only fills the box. The owner still reads it and sends it. */
+  function listen() {
+    if (listening) return recognition.current?.stop();
+    const session = new voice!();
+    Object.assign(session, { lang: "hi-IN", interimResults: false });
+    session.onresult = (e) => setMessage(e.results[0][0].transcript);
+    session.onend = session.onerror = () => setListening(false);
+    recognition.current = session;
+    setListening(true);
+    session.start();
+  }
+
+  async function send(text: string) {
+    if (!text.trim() || busy) return;
+    setMessage("");
+    if (!(await say(text.trim()))) setMessage(text);
+  }
+
+  async function loadDemo() {
+    setDemoBusy(true);
+    setUploadError("");
+    try { await post("/api/demo", {}); await call("/api/workspace"); }
+    catch (e) { setUploadError(e instanceof Error ? e.message : "Could not load the demo."); }
+    finally { setDemoBusy(false); }
+  }
+
+  const last = data.chat.at(-1);
+  return (
+    <div className="flex h-full min-h-0 flex-col">
+      <div className="mx-3 mt-2 flex gap-1 rounded-full bg-soft p-1 xl:hidden" role="tablist" aria-label="Chat or preview">
+        {(["chat", "preview"] as const).map((v) => <button key={v} role="tab" aria-selected={view === v} className={`flex-1 rounded-full py-1.5 text-sm font-semibold ${view === v ? "bg-white shadow-sm" : "text-muted"}`} onClick={() => setView(v)}>{v === "chat" ? "Chat" : "Website preview"}</button>)}
+      </div>
+      <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 p-3 xl:grid-cols-[minmax(360px,440px)_1fr] xl:p-4">
+        <section aria-label="Chat with Setu" className={`${view === "chat" ? "flex" : "hidden"} min-h-0 min-w-0 flex-col overflow-hidden rounded-3xl border border-neutral-200 bg-white xl:flex`}>
+          <header className="flex items-center gap-3 border-b px-4 py-3">
+            <span className="grid size-9 place-items-center rounded-full bg-brand text-white"><Buta className="size-5" /></span>
+            <div><h1 className="font-semibold leading-tight">Setu</h1><p className="text-xs text-muted">{data.model ? "Your shop assistant · Hindi, Hinglish, English" : "Built-in commands only: no AI model connected"}</p></div>
+          </header>
+          <div className="flex-1 space-y-3 overflow-y-auto bg-[#fbf8f2] p-4" aria-live="polite">
+            <Bubble>Namaste! 🙏 I will build your online shop with you. Tell me about your business: what do you make or sell, and where? Type or speak, in any mix of Hindi and English.</Bubble>
+            {empty && (
+              <div className="space-y-2 pl-1">
+                {!data.passport.products.length && (
+                  <button className="w-full overflow-hidden rounded-2xl border border-neutral-200 bg-white text-left shadow-sm transition hover:shadow-md" disabled={demoBusy} onClick={loadDemo}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src="/demo/hero.jpg" alt="" className="h-28 w-full object-cover" />
+                    <span className="block p-3"><span className="block text-sm font-bold">{demoBusy ? "Preparing the demo shop…" : "See a finished example first"}</span><span className="block text-xs text-muted">Reva Chhaap, a made-up block-print shop from Bagh, Madhya Pradesh. Sample pictures are AI-generated.</span></span>
+                  </button>
+                )}
+                <p className="pt-1 text-xs font-semibold uppercase tracking-wider text-muted">Or start your own</p>
+                {STARTERS.map((s) => <button key={s} className="block w-full rounded-2xl border border-neutral-200 bg-white px-3 py-2 text-left text-sm hover:border-brand" onClick={() => send(s)}>{s}</button>)}
+              </div>
+            )}
+            {data.chat.map((m, i) => <Bubble key={i} mine={m.role === "owner"}>{m.text}</Bubble>)}
+            {sending && <><Bubble mine>{sending}</Bubble><div className="flex w-fit gap-1 rounded-2xl bg-white px-4 py-3 shadow-sm" role="status" aria-label="Setu is typing">{[0, 1, 2].map((i) => <span key={i} className="size-2 animate-bounce rounded-full bg-neutral-400" style={{ animationDelay: `${i * 0.15}s` }} />)}</div></>}
+            {!sending && last?.role === "setu" && (last.action || last.suggestions) && (
+              <div className="flex flex-wrap gap-2">
+                {last.action && <button className="rounded-full bg-ink px-3 py-1.5 text-xs font-semibold text-white" disabled={busy} onClick={() => {
+                  if (last.action === "photos") picker.current?.querySelector("input")?.click();
+                  else if (last.action === "publish") void send("Publish my website");
+                  else go(ACTIONS[last.action!][1]!);
+                }}>{ACTIONS[last.action][0]}</button>}
+                {last.suggestions?.map((s) => <button key={s} className="rounded-full border border-neutral-300 bg-white px-3 py-1.5 text-xs hover:border-brand" disabled={busy} onClick={() => send(s)}>{s}</button>)}
+              </div>
+            )}
+            {tray.map((raw) => <PhotoStudio key={raw} data={data} busy={busy} propose={propose} raw={raw} onDone={() => setTray((t) => t.filter((x) => x !== raw))} />)}
+            <div ref={end} />
+          </div>
+          <div className="space-y-2 border-t p-3">
+            <ProposalCard data={data} busy={busy} call={call} compact={tray.length > 0} />
+            {(error || uploadError) && <p role="alert" className="text-sm text-deep">{error || uploadError}</p>}
+            <form className="flex items-end gap-2" onSubmit={(e) => { e.preventDefault(); void send(message); }}>
+              <div ref={picker}><UploadButton className="btn-quiet size-11 shrink-0 !p-0 text-lg" onUploaded={(paths) => setTray((t) => [...t, ...paths])} onError={setUploadError}><span aria-hidden>📷</span><span className="sr-only">Add product photos</span></UploadButton></div>
+              <textarea className="field max-h-28 min-h-11 min-w-0 flex-1 resize-none" rows={1} aria-label="Message" maxLength={1500} placeholder="Message Setu…" value={message}
+                onChange={(e) => setMessage(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send(message); } }} />
+              {voice && <button type="button" className={`btn-quiet size-11 shrink-0 !p-0 text-lg ${listening ? "border-brand bg-red-50" : ""}`} aria-pressed={listening} title="Voice input uses your browser's speech service, which may send audio to the browser maker" onClick={listen}><span aria-hidden>{listening ? "■" : "🎤"}</span><span className="sr-only">Voice input</span></button>}
+              <button className="btn h-11 shrink-0" disabled={busy || !message.trim()}>Send</button>
+            </form>
+            <p className="text-[11px] text-muted">Nothing changes until you press Apply. {data.model && `Messages go to the AI model ${data.model}; long numbers, UPI IDs and emails are hidden from it.`}</p>
+          </div>
+        </section>
+        <div className={`${view === "preview" ? "flex" : "hidden"} min-h-0 min-w-0 flex-col xl:flex`}><Preview data={data} go={go} /></div>
+      </div>
+    </div>
+  );
+}
+
+function Bubble({ children, mine = false }: { children: React.ReactNode; mine?: boolean }) {
+  return <p className={`w-fit max-w-[88%] whitespace-pre-wrap rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed [overflow-wrap:anywhere] ${mine ? "ml-auto rounded-br-md bg-ink text-white" : "rounded-bl-md bg-white shadow-sm"}`}>{children}</p>;
+}

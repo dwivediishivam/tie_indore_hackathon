@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { body, endSession, handle, HttpError, idFromToken, rateLimit, requireOwner, setSession, tokenFor } from "@/lib/server/http";
+import { removeImages } from "@/lib/server/media";
 import { store } from "@/lib/server/store";
 
 /** Recovery key, restore on another device, and permanent deletion. */
@@ -19,7 +20,9 @@ export async function POST(request: Request) {
     }
     const id = await requireOwner();
     if (input.action === "key") return { key: tokenFor(id) };
+    const ws = await store().load(id);
     await store().remove(id);
+    if (ws) await removeImages(ws.slug);
     await endSession();
     return { ok: true };
   });

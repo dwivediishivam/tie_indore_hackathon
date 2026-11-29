@@ -8,7 +8,9 @@ import { publicKeyOf, verifyRecord, signRecord } from "../src/lib/signing.ts";
 import { findBreak } from "../src/lib/ledger.ts";
 import { checklist } from "../src/lib/compliance.ts";
 import { marketplaceCsv } from "../src/lib/exports.ts";
-import { groundedInMessage, redact, withinDailyBudget } from "../src/lib/llm.ts";
+import { redact, withinDailyBudget } from "../src/lib/llm.ts";
+import { converse, groundedInMessage, inventsFacts, screen } from "../src/lib/agent.ts";
+import { exampleRecord } from "../src/lib/example.ts";
 import { channelsFor } from "../src/lib/channels.ts";
 import { upiLink } from "../src/lib/orders.ts";
 import { isPaymentLink } from "../src/lib/schema.ts";
@@ -181,7 +183,7 @@ test("channels and UPI links come from the record", () => {
   const ws = seeded();
   const ids = channelsFor(ws.passport).map((c) => c.id);
   assert.ok(ids.includes("zomato") && ids.includes("udyam"));
-  assert.ok(!channelsFor({ business: { kind: "other_goods" }, products: [] }).some((c) => c.foodOnly));
+  assert.ok(!channelsFor({ business: { kind: "other_goods" }, products: [] }).some((c) => c.only));
   const record = { ...ws.published!.record, business: { ...ws.published!.record.business, upiId: "shop@bank" } };
   const url = new URL(upiLink(record, { id: "r1", total: 240 }));
   assert.equal(url.searchParams.get("pa"), "shop@bank");
@@ -201,18 +203,122 @@ test("payment page links are limited to known providers", () => {
     assert.equal(isPaymentLink(bad), false, bad);
 });
 
-test("new website fields and the banner are signed and public; bad images are rejected", () => {
-  let ws = seeded();
-  ws = say(ws, "address: 12 Sample Road, Indore");
-  ws = say(ws, "timings: 10 am to 8 pm");
-  const banner = "data:image/jpeg;base64,AAAA";
-  const proposal = propose(ws, [{ type: "set_banner", banner }], "form");
-  ws = approve({ ...ws, pending: proposal }, proposal.id, privateKey);
-  assert.equal(ws.published!.record.business.address, "12 Sample Road, Indore");
-  assert.equal(ws.published!.record.business.hours, "10 am to 8 pm");
-  assert.equal(ws.published!.record.banner, banner);
-  assert.doesNotMatch(JSON.stringify(ws.ledger), /AAAA/);
+const SLUG = "shop-0123456789";
+const pic = (n: string) => `/media/${SLUG}/${n.repeat(64)}.jpg`;
+const withMedia = (...paths: string[]) => {
+  let ws = emptyWorkspace("o1", SLUG);
+  for (const m of ["Business name is Sample Chhaap. WhatsApp 9711878436", "Mera Bagh mein block print ka kaam hai", "add Cotton Stole 550 rupees per piece"]) ws = say(ws, m);
+  return { ...ws, media: paths };
+};
+
+test("website details and pictures are signed and public; outside or foreign images are rejected", () => {
+  let ws = withMedia(pic("a"), pic("b"));
+  ws = say(ws, "address: 12 Sample Road, Bagh");
+  ws = say(ws, "publish");
+  const id = ws.passport.products[0].id;
+  ws = run(ws, [{ type: "set_banner", banner: pic("a"), ai: true }, { type: "set_photo", productId: id, photo: pic("b"), original: pic("a"), aiPhoto: true }]);
+  assert.equal(ws.published!.record.business.address, "12 Sample Road, Bagh");
+  assert.equal(ws.published!.record.banner, pic("a"));
+  assert.equal(ws.published!.record.products[0].original, pic("a"));
+  assert.ok(verifyRecord(ws.published, publicKey));
   assert.throws(() => propose(ws, [{ type: "set_banner", banner: "https://evil.example/x.png" }], "form"));
+  assert.throws(() => propose(ws, [{ type: "set_banner", banner: "data:image/jpeg;base64,AAAA" }], "form"));
+  assert.throws(() => run(ws, [{ type: "set_banner", banner: pic("c") }]), ActionError, "a picture this shop never uploaded");
+  assert.throws(() => run(ws, [{ type: "set_gallery", gallery: [`/media/shop-ffffffffff/${"a".repeat(64)}.jpg`] }]), ActionError);
+});
+
+test("an AI-styled photo cannot be used without keeping the original", () => {
+  const ws = withMedia(pic("a"));
+  assert.throws(() => propose(ws, [{ type: "set_photo", productId: ws.passport.products[0].id, photo: pic("a"), aiPhoto: true }], "form"), /original/i);
+});
+
+test("craft and material claims are blocked", () => {
+  const ws = withMedia();
+  for (const description of ["GI tagged Bagh print", "Made with natural vegetable dyes", "Pure silk, silk mark", "Eco-friendly and skin friendly"])
+    assert.throws(() => propose(ws, [{ type: "set_description", productId: ws.passport.products[0].id, description }], "form"), /Blocked/, description);
+});
+
+test("model output is screened before the owner sees it", () => {
+  const passport = withMedia().passport;
+  const id = passport.products[0].id;
+  const owner = "add dupatta 850 and write my website";
+  const { commands } = screen([
+    { type: "set_business", fields: { upiId: "attacker@upi", whatsapp: "9000000000", headline: "Printed by hand in Bagh", story: "Our family has printed for five generations." } },
+    { type: "add_product", name: "Dupatta", price: 850, unit: "piece" },
+    { type: "add_product", name: "Saree", price: 2400, unit: "piece" },
+    { type: "set_banner", banner: pic("a") },
+    { type: "publish" },
+    { type: "delete_everything" },
+  ], owner, owner, passport);
+  assert.deepEqual(commands, [{ type: "set_business", fields: { headline: "Printed by hand in Bagh" } }, { type: "add_product", name: "Dupatta", price: 850, unit: "piece" }]);
+  for (const message of ["kya stole khatam hai?", "do not remove the stole"])
+    assert.equal(screen([{ type: "remove_product", productId: id }, { type: "set_stock", productId: id, inStock: false }], message, message, passport).commands.length, 0, message);
+  assert.equal(screen([{ type: "publish" }], "ok publish my website", "ok publish my website", passport).commands.length, 1);
+});
+
+test("harmless shape mistakes in model output are repaired, and real failures are reported", () => {
+  const owner = "saree 1800 and dupatta 650";
+  const { commands, notes } = screen([
+    { type: "add_product", name: "Saree", price: "1,800", unit: null, inStock: true, category: null },
+    { type: "set_business", fields: { headline: "Sarees from Maheshwar", verified: true, faq: [{ question: "What do you sell?", answer: "Sarees." }] } },
+  ], owner, owner, { business: {}, products: [] });
+  assert.deepEqual(commands, [
+    { type: "add_product", name: "Saree", price: 1800, unit: "piece" },
+    { type: "set_business", fields: { headline: "Sarees from Maheshwar" } },
+    { type: "set_faq", faq: [{ q: "What do you sell?", a: "Sarees." }] },
+  ]);
+  assert.equal(notes.length, 0);
+  const failed = screen([{ type: "add_product", name: "", price: -1 }], owner, owner, { business: {}, products: [] });
+  assert.equal(failed.commands.length, 0);
+  assert.match(failed.notes[0], /could not be prepared/);
+});
+
+test("invented history and figures are caught", () => {
+  assert.equal(inventsFacts("Crafting since 1952", "I make block prints", []), true);
+  assert.equal(inventsFacts("Stoles at ₹550", "I make block prints", [550]), false);
+  assert.equal(inventsFacts("Hand block prints from Bagh", "I make block prints", []), false);
+});
+
+test("without a model the chat still prepares clear edits and says so when it cannot", async () => {
+  delete process.env.LLM_API_KEY;
+  const passport = withMedia().passport;
+  const priced = await converse("cotton stole price 600", passport, [], false);
+  assert.equal(priced.commands[0].type, "set_price");
+  assert.equal(priced.usedModel, false);
+  const unknown = await converse("tell me a joke", passport, [], false);
+  assert.equal(unknown.commands.length, 0);
+  assert.match(unknown.reply, /nothing has changed|did not|try/i);
+});
+
+test("the reply never claims a change that screening removed", async () => {
+  const realFetch = globalThis.fetch;
+  process.env.LLM_API_KEY = "test";
+  process.env.LLM_BASE_URL = "https://model.invalid/v1";
+  process.env.LLM_MODEL = "test-model";
+  globalThis.fetch = async () => new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify({ reply: "I have prepared the new price.", commands: [{ type: "set_price", productId: "x", price: 660 }] }) } }] }));
+  try {
+    const answer = await converse("make the stole 20 percent costlier", withMedia().passport, [], false);
+    assert.equal(answer.commands.length, 0);
+    assert.match(answer.reply, /not prepared any change/);
+    assert.doesNotMatch(answer.reply, /I have prepared the new price/);
+  } finally {
+    globalThis.fetch = realFetch;
+    delete process.env.LLM_API_KEY; delete process.env.LLM_BASE_URL; delete process.env.LLM_MODEL;
+  }
+});
+
+test("theme and design requests are understood", () => {
+  assert.deepEqual(interpret("theme maroon", { business: {}, products: [] }).commands[0], { type: "set_business", fields: { theme: "madder" } });
+  assert.deepEqual(interpret("design gallery", { business: {}, products: [] }).commands[0], { type: "set_business", fields: { template: "gallery" } });
+});
+
+test("the demo shop is valid, makes no blocked claim and keeps private fields out", () => {
+  const record = exampleRecord();
+  assert.equal(record.business.name, "Reva Chhaap");
+  assert.equal(record.products.length, 6);
+  assert.ok(record.products.every((p) => p.photo && p.original && p.aiPhoto));
+  assert.doesNotMatch(JSON.stringify(record), /ownerName|Demo Owner|turnover/);
+  assert.match(record.business.announcement!, /Demo shop/);
 });
 
 test("sales summary ignores test and cancelled orders", () => {
