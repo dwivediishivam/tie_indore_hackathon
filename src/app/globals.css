@@ -1,0 +1,15 @@
+@import "tailwindcss";
+@theme {
+  --color-brand: #e30613;
+  --color-deep: #980000;
+  --color-ink: #202729;
+  --color-muted: #616161;
+  --color-soft: #f3f3f3;
+}
+body { background: #fff; color: var(--color-ink); font-family: Poppins, ui-sans-serif, system-ui, sans-serif; }
+@layer components {
+  .card { @apply rounded-2xl border border-neutral-200 bg-white p-4; }
+  .btn { @apply inline-flex items-center justify-center rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-white disabled:opacity-40; }
+  .btn-quiet { @apply inline-flex items-center justify-center rounded-xl border border-neutral-300 px-3 py-2 text-sm font-medium disabled:opacity-40; }
+  .field { @apply w-full rounded-xl border border-neutral-300 px-3 py-2 text-sm; }
+}
