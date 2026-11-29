@@ -64,7 +64,7 @@ export default function PrintPage() {
       <>
         <h1 className="text-2xl font-bold">Business profile</h1>
         <p className="mt-1 rounded-lg bg-soft p-3 text-sm"><b>Self-declared by the business owner.</b> Not verified by Vyapar Setu or any government body. This is not a certificate or an application form.</p>
-        <table className="mt-4 w-full text-left text-sm"><tbody>{rows.map(([label, value]) => <tr key={label} className="border-b align-top"><th className="w-52 py-2 pr-3 font-medium text-muted">{label}</th><td className="py-2">{value ?? "Not provided"}</td></tr>)}</tbody></table>
+        <table className="mt-4 w-full text-left text-sm"><tbody>{rows.map(([label, value]) => <tr key={label} className="border-b align-top"><th className="w-28 py-2 pr-3 font-medium text-muted sm:w-52">{label}</th><td className="py-2 [overflow-wrap:anywhere]">{value ?? "Not provided"}</td></tr>)}</tbody></table>
         {data.published && <p className="mt-4 break-all text-xs text-muted">Public record version {data.published.record.version}, signed {date(data.published.record.issuedAt)}. Signature: {data.published.signature}</p>}
       </>
     );

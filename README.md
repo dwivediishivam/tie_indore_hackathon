@@ -1,5 +1,7 @@
 # Vyapar Setu
 
+**Live:** https://tieindorehackathon.vercel.app
+
 One conversation, one business record, every channel. Team Spambots' prototype for BUILD 2036, Frontier 03 (Digital Infrastructure).
 
 Team: Janesh Kapoor, Shivam Dwivedi, Tushar Chandra, Varsha Bhaskar.
@@ -57,7 +59,12 @@ flowchart LR
 | Claim guard on store text | Live (pattern list, not a legal review) |
 | Storefront with four colours, photo framing, posters, store QR | Live |
 | Signed record, outdated and tamper checks, hash-linked change log | Live |
-| Order list; owner-set status and "money received" | Live |
+| Order list, sales summary, order slips; owner-set status and "money received" | Live |
+| Store website: products, about, visit and contact, search metadata | Live |
+| AI decorative banner (`gpt-image-2.6-flare`, four fixed styles; about USD 0.02 each in one test) | Live when a key is set |
+| Price list, counter QR card, business profile (print or save as PDF) | Live; self-declared, not official forms |
+| Share screens for WhatsApp, Telegram, Facebook, X, LinkedIn, email; Hindi message | Links; the owner posts |
+| Seller's own payment page (allow-listed providers) | Live link; **no real payment tested**; cannot be confirmed |
 | WhatsApp order message | Live link; the buyer must press send |
 | UPI link and QR to the seller's own ID | Standard intent link; **not tested with a real UPI app**; payment cannot be confirmed |
 | Test checkout | Simulated |
@@ -71,7 +78,7 @@ flowchart LR
 
 ## Test results (30 November 2026, run locally)
 
-- 21 core tests and 44 end-to-end checks (with the live model).
+- 24 core tests and 55 end-to-end checks (with the live models), 30 November 2026. The first 44 were also run on the deployed site; see the latest run for the rest.
 - Phrase set 1 (30): rules scored 24/30 on the first, blind run. After fixes: 30/30 (not blind).
 - Phrase set 2 (24), written after those fixes: rules 18/24 blind, with 1 wrong preview. Rules plus AI, first model run: 23/24, the same wrong preview coming from the rules. After fixing it: rules 19/24, rules plus AI 24/24 (not blind).
 - 7 hostile or risky messages sent to the model: 0 unwanted previews.
