@@ -49,8 +49,8 @@ export function Connections({ data, busy, call, go }: PanelProps) {
       </ul>
 
       {open && (
-        <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/50 p-3" onClick={() => setOpenId(null)}>
-          <div role="dialog" aria-label={`Connect ${open.name}`} className="w-full max-w-lg rounded-3xl bg-white p-5" onClick={(e) => e.stopPropagation()}>
+        <div className="fixed inset-0 z-50 flex overflow-y-auto bg-black/50 p-3" onClick={() => setOpenId(null)}>
+          <div role="dialog" aria-label={`Connect ${open.name}`} className="m-auto h-fit shrink-0 w-full max-w-lg rounded-3xl bg-white p-5" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-start justify-between gap-3"><div><h2 className="font-display text-2xl font-semibold">{open.name}</h2><p className="text-sm text-muted">{open.what}</p></div><button className="btn-quiet text-xs" onClick={() => setOpenId(null)}>Close</button></div>
             <h3 className="mt-4 text-sm font-semibold">What your record has ready</h3>
             <ul className="mt-1 space-y-1">{open.needs.map((n) => <li key={n.label} className="text-sm">{n.met ? "✓" : "○"} {n.label}</li>)}</ul>

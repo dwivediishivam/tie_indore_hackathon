@@ -206,8 +206,8 @@ export function Site({ record, preview = false }: { record: PublicRecord; previe
       </footer>
 
       {product && (
-        <div className="fixed inset-0 z-40 grid place-items-center overflow-y-auto bg-black/55 p-3" onClick={() => setOpen(null)}>
-          <div role="dialog" aria-label={product.name} className="grid w-full max-w-3xl overflow-hidden rounded-3xl bg-white md:grid-cols-2" onClick={(e) => e.stopPropagation()}>
+        <div className="fixed inset-0 z-40 flex overflow-y-auto bg-black/55 p-3" onClick={() => setOpen(null)}>
+          <div role="dialog" aria-label={product.name} className="m-auto h-fit shrink-0 grid w-full max-w-3xl overflow-hidden rounded-3xl bg-white md:grid-cols-2" onClick={(e) => e.stopPropagation()}>
             <div>
               {product.aiPhoto && product.original && product.photo ? (
                 <>
