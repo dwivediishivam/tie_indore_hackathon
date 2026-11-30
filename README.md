@@ -154,7 +154,3 @@ Without keys, the demo shop, forms, simple chat commands, uploads, website, post
 | Shivam Dwivedi | Full-stack and deployment |
 | Tushar Chandra | AI and evaluation |
 | Varsha Bhaskar | Research, compliance and testing |
-
-## Reuse disclosure
-
-Builds on Team Spambots' earlier project, Vyapar.AI (AWS AI for Bharat Hackathon). Carried over: the product direction (helping Indian small businesses sell online), the Next.js, TypeScript, Tailwind and Neon stack, and the idea of calling an OpenAI-compatible model API. The application code here was newly written for BUILD 2036.
