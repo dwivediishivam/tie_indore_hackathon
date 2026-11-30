@@ -88,6 +88,7 @@ export default function App() {
           ))}
         </div>
         <div className="hidden border-t p-4 text-xs lg:block">
+          <a className="mb-3 block font-bold underline" href="/deck/Vyapar_Setu_BUILD2036_Deck.pdf" target="_blank">Pitch deck (PDF)</a>
           <p className="truncate font-semibold">{data.draft.business.name ?? "Your new shop"}</p>
           {data.published ? <a className="text-green-800 underline" href={`/s/${data.slug}`} target="_blank">● Live, open website</a> : <p className="text-muted">Not published yet</p>}
           <p className="mt-2 text-[10px] text-muted">Prototype by Team Spambots. Not a government service.</p>

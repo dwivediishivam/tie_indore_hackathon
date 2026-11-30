@@ -5,6 +5,7 @@ import { Buta, MotifStrip, motifUrl } from "../motifs";
 import { theme } from "@/lib/themes";
 import type { Product, PublicRecord } from "@/lib/schema";
 import { Bag } from "./Bag";
+import { Compare } from "../Compare";
 
 const money = (n: number) => `₹${n.toLocaleString("en-IN")}`;
 
@@ -20,7 +21,7 @@ export function Site({ record, preview = false }: { record: PublicRecord; previe
   const [qty, setQty] = useState<Record<string, number>>({});
   const [bagOpen, setBagOpen] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
-  const [showOriginal, setShowOriginal] = useState(false);
+  const [split, setSplit] = useState(50);
   const [category, setCategory] = useState("All");
   const b = record.business;
   const t = theme(b.theme);
@@ -39,6 +40,7 @@ export function Site({ record, preview = false }: { record: PublicRecord; previe
     if (match) setOpen(match[1]);
   }, []);
   useEffect(() => { setQty({}); }, [record.version]);
+  useEffect(() => { setSplit(50); }, [open]);
   useEffect(() => {
     if (!open && !bagOpen) return;
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") { setOpen(null); setBagOpen(false); } };
@@ -123,7 +125,7 @@ export function Site({ record, preview = false }: { record: PublicRecord; previe
         <ul className="mt-6 grid grid-cols-2 gap-x-3 gap-y-8 sm:gap-x-6 lg:grid-cols-3">
           {shown.map((p) => (
             <li key={p.id} className="group flex flex-col">
-              <button className="relative overflow-hidden rounded-2xl bg-white" onClick={() => { setOpen(p.id); setShowOriginal(false); }} aria-label={`View ${p.name}`}>
+              <button className="relative overflow-hidden rounded-2xl bg-white" onClick={() => { setOpen(p.id); }} aria-label={`View ${p.name}`}>
                 <Picture product={p} color={t.main} className="transition duration-500 group-hover:scale-[1.04]" />
                 {p.aiPhoto && <span className="absolute left-2 top-2 rounded-full bg-white/85 px-2 py-0.5 text-[10px] font-semibold">AI-styled photo</span>}
                 {!p.inStock && <span className="absolute inset-x-0 bottom-0 bg-black/70 py-1 text-xs font-semibold text-white">Out of stock</span>}
@@ -207,13 +209,16 @@ export function Site({ record, preview = false }: { record: PublicRecord; previe
         <div className="fixed inset-0 z-40 grid place-items-center overflow-y-auto bg-black/55 p-3" onClick={() => setOpen(null)}>
           <div role="dialog" aria-label={product.name} className="grid w-full max-w-3xl overflow-hidden rounded-3xl bg-white md:grid-cols-2" onClick={(e) => e.stopPropagation()}>
             <div>
-              <Picture product={showOriginal && product.original ? { ...product, photo: product.original } : product} color={t.main} />
-              {product.aiPhoto && product.original && (
-                <div className="flex gap-1 bg-soft p-2 text-xs font-semibold">
-                  <button aria-pressed={!showOriginal} className={`flex-1 rounded-full py-1.5 ${!showOriginal ? "bg-white shadow" : ""}`} onClick={() => setShowOriginal(false)}>AI-styled</button>
-                  <button aria-pressed={showOriginal} className={`flex-1 rounded-full py-1.5 ${showOriginal ? "bg-white shadow" : ""}`} onClick={() => setShowOriginal(true)}>Original photo</button>
-                </div>
-              )}
+              {product.aiPhoto && product.original && product.photo ? (
+                <>
+                  <Compare real={product.original} ai={product.photo} name={product.name} value={split} onChange={setSplit} />
+                  <div className="flex gap-1 bg-soft p-2 text-xs font-semibold">
+                    <button aria-pressed={split === 0} className={`flex-1 rounded-full py-1.5 ${split === 0 ? "bg-white shadow" : ""}`} onClick={() => setSplit(0)}>AI-styled</button>
+                    <button aria-pressed={split === 100} className={`flex-1 rounded-full py-1.5 ${split === 100 ? "bg-white shadow" : ""}`} onClick={() => setSplit(100)}>Original photo</button>
+                  </div>
+                  <p className="bg-soft px-3 pb-2 text-center text-xs text-muted">Drag the handle to compare with the seller’s original photo.</p>
+                </>
+              ) : <Picture product={product} color={t.main} />}
             </div>
             <div className="flex flex-col p-6">
               <button className="self-end rounded-full border px-3 py-1 text-sm" onClick={() => setOpen(null)}>Close</button>

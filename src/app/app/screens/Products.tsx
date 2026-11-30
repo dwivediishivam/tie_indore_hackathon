@@ -1,5 +1,6 @@
 "use client";
 
+import { Compare } from "@/components/Compare";
 import { useState } from "react";
 import { PhotoStudio, UploadButton } from "../PhotoStudio";
 import { Header, type PanelProps } from "../shared";
@@ -38,7 +39,7 @@ export function Products(props: PanelProps) {
         {products.map((p) => (
           <li key={p.id} className="card flex flex-col gap-2">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            {p.photo ? <img src={p.photo} alt={p.name} className="aspect-square w-full rounded-xl object-cover" /> : <div className="grid aspect-square place-items-center rounded-xl bg-soft text-sm text-muted">No photo yet</div>}
+            {p.aiPhoto && p.original && p.photo ? <Compare real={p.original} ai={p.photo} name={p.name} className="rounded-xl" /> : p.photo ? <img src={p.photo} alt={p.name} className="aspect-square w-full rounded-xl object-cover" /> : <div className="grid aspect-square place-items-center rounded-xl bg-soft text-sm text-muted">No photo yet</div>}
             <div><p className="font-semibold">{p.name}</p><p className="text-xs text-muted">{p.category ?? "No collection"} · per {p.unit}{p.aiPhoto ? " · AI-styled photo" : ""}</p></div>
             {p.description && <p className="line-clamp-2 text-xs text-muted">{p.description}</p>}
             <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); void propose([{ type: "set_price", productId: p.id, price: Number(new FormData(e.currentTarget).get("price")) }], true); }}>

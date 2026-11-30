@@ -2,39 +2,24 @@
 
 /* eslint-disable @next/next/no-img-element */
 import { useState } from "react";
+import { Compare } from "../Compare";
 
 const PIECES = [["saree", "Saree"], ["dupatta", "Dupatta"], ["stole", "Stole"], ["kurta", "Fabric"], ["bedsheet", "Bedsheet"], ["cushion", "Cushions"]] as const;
 
-/** A lightbox: a lens over the phone photo shows the studio version underneath. */
-export function PhotoLens() {
+/** Real against AI, with a drag slider. */
+export function PhotoCompare() {
   const [piece, setPiece] = useState<string>("saree");
-  const [lens, setLens] = useState({ x: 62, y: 46 });
-  const [full, setFull] = useState(false);
-  const move = (e: React.PointerEvent<HTMLDivElement>) => {
-    const box = e.currentTarget.getBoundingClientRect();
-    setLens({ x: Math.max(0, Math.min(100, ((e.clientX - box.left) / box.width) * 100)), y: Math.max(0, Math.min(100, ((e.clientY - box.top) / box.height) * 100)) });
-  };
-  const arrows = (e: React.KeyboardEvent) => {
-    const step: Record<string, [number, number]> = { ArrowLeft: [-5, 0], ArrowRight: [5, 0], ArrowUp: [0, -5], ArrowDown: [0, 5] };
-    const by = step[e.key];
-    if (!by) return;
-    e.preventDefault();
-    setLens((l) => ({ x: Math.max(0, Math.min(100, l.x + by[0])), y: Math.max(0, Math.min(100, l.y + by[1])) }));
-  };
+  const [split, setSplit] = useState(50);
+  const label = PIECES.find(([key]) => key === piece)?.[1] ?? "piece";
   return (
     <div className="lightbox">
-      <div className="lightbox-view" tabIndex={0} role="group" aria-label="Move the lens with your pointer or arrow keys to see the studio version" onPointerMove={move} onPointerDown={move} onKeyDown={arrows}>
-        <img src={`/demo/raw-${piece}.jpg`} alt={`Phone-style ${piece} picture (sample)`} />
-        <img src={`/demo/pro-${piece}.jpg`} alt={`Studio-style ${piece} picture (AI-styled sample)`} className="developed" style={{ clipPath: full ? "circle(150% at 50% 50%)" : `circle(21% at ${lens.x}% ${lens.y}%)` }} />
-        {!full && <span aria-hidden className="loupe" style={{ left: `${lens.x}%`, top: `${lens.y}%` }} />}
-        <span className="stick-label">{full ? "AI-styled" : "Phone photo · lens shows AI-styled"}</span>
-      </div>
+      <Compare real={`/demo/raw-${piece}.jpg`} ai={`/demo/pro-${piece}.jpg`} name={`the ${label.toLowerCase()} (sample)`} value={split} onChange={setSplit} className="lightbox-view" />
+      <p className="drag-hint">Drag the handle, or use the arrow keys.</p>
       <div className="contact-sheet">
         {PIECES.map(([key, label]) => (
-          <button key={key} type="button" aria-pressed={piece === key} onClick={() => { setPiece(key); setFull(false); }}><img src={`/demo/raw-${key}.jpg`} alt="" /><span>{label}</span></button>
+          <button key={key} type="button" aria-pressed={piece === key} onClick={() => { setPiece(key); setSplit(50); }}><img src={`/demo/raw-${key}.jpg`} alt="" /><span>{label}</span></button>
         ))}
       </div>
-      <button type="button" className="plate plate-yellow" onClick={() => setFull((f) => !f)}>{full ? "Back to the phone photo" : "Develop the whole picture"}</button>
     </div>
   );
 }

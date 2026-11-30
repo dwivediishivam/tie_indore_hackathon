@@ -22,7 +22,7 @@ Team Spambots · TiE Indore **BUILD 2036** · Digital Infrastructure
 
 ## The landing page
 
-Designed around an Indian market street and a Bagh printing table: a painted shutter that rolls up as you scroll, one workbench where a chat turns into a photo, shop, seal, poster and order, a cloth you can block-print, a lens over a product photo, and a change book whose seal breaks when tampered with. The type is Anek, Yatra One, Mukta and Courier Prime. The change book is a small SHA-256 demonstration in the browser; real shops use Ed25519 signatures.
+Designed around an Indian market street and a Bagh printing table: a painted shutter that rolls up as you scroll, one workbench where a chat turns into a photo, shop, seal, poster and order, a cloth you can block-print, a drag slider that compares the real and AI-styled photos, and a change book whose seal breaks when tampered with. The type is Anek, Yatra One, Mukta and Courier Prime. The change book is a small SHA-256 demonstration in the browser; real shops use Ed25519 signatures.
 
 ![The change book demonstration](docs/screenshots/31-landing-ledger.jpg)
 
@@ -35,7 +35,7 @@ The demo is a **fictional** block-print studio in Bagh, a town in Dhar district,
 1. Open [the app](https://tieindorehackathon.vercel.app/app) and choose **See a finished example first**. Check the preview, then **Apply and go live**.
 2. Type `Saree ka price 2600 karo` and apply. Then ask `Bagh print table runner 650 rupees per piece add karo`.
 3. Press 📷, upload any product photo, pick the product and a scene, press **Make studio photo**, compare, then use it.
-4. **Open site**: open a product, switch to **Original photo**, add it to the bag and order on WhatsApp. The order appears under **Orders**.
+4. **Open site**: open a product, drag the slider to compare it with the **Original photo**, add it to the bag and order on WhatsApp. The order appears under **Orders**.
 5. Visit **Marketing** (posters, AI writer), **Money & banking**, **Connections**, **Compliance**, **Documents**.
 6. On the shop, choose **Check it yourself**, press **Verify**, then **Tamper test** and **Verify** again.
 

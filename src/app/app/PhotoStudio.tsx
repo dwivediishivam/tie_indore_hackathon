@@ -1,11 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import { Compare } from "@/components/Compare";
 import { post, type PanelProps } from "./shared";
 
 export const SCENE_OPTIONS = [["studio", "Clean studio"], ["daylight", "Window daylight"], ["wood", "Teak table"], ["linen", "Linen flat lay"], ["festive", "Festive"]] as const;
 
-/** Raw photo → studio shot, compared side by side. The owner picks which one to use. */
+/** Raw photo → studio shot, compared with a slider. The owner picks which one to use. */
 export function PhotoStudio({ data, raw, productId, onDone, busy, propose }: Pick<PanelProps, "data" | "busy" | "propose"> & { raw: string; productId?: string; onDone: () => void }) {
   const products = data.draft.products;
   const [target, setTarget] = useState(productId ?? products.find((p) => !p.photo)?.id ?? products[0]?.id ?? "");
@@ -30,14 +31,20 @@ export function PhotoStudio({ data, raw, productId, onDone, busy, propose }: Pic
   /* eslint-disable @next/next/no-img-element */
   return (
     <div className="rounded-2xl border border-neutral-200 bg-white p-3">
-      <div className="grid grid-cols-2 gap-2">
-        <figure><img src={raw} alt="Your original photo" className="aspect-square w-full rounded-xl bg-soft object-cover" /><figcaption className="mt-1 text-center text-xs text-muted">Your photo</figcaption></figure>
+      {result ? (
         <figure>
-          {result ? <img src={result} alt="AI-styled studio photo" className="aspect-square w-full rounded-xl object-cover" />
-            : <div className={`grid aspect-square place-items-center rounded-xl bg-soft p-3 text-center text-xs text-muted ${working ? "animate-pulse" : ""}`}>{working ? "Setting up the studio…" : "Studio photo appears here"}</div>}
-          <figcaption className="mt-1 text-center text-xs text-muted">{result ? "AI-styled. Check the pattern and colours match." : "AI-styled"}</figcaption>
+          <Compare real={raw} ai={result} name="your product" className="rounded-xl" />
+          <figcaption className="mt-1 text-center text-xs text-muted">Drag to compare. Check the pattern and colours match.</figcaption>
         </figure>
-      </div>
+      ) : (
+        <div className="grid grid-cols-2 gap-2">
+          <figure><img src={raw} alt="Your original photo" className="aspect-square w-full rounded-xl bg-soft object-cover" /><figcaption className="mt-1 text-center text-xs text-muted">Your photo</figcaption></figure>
+          <figure>
+            <div className={`grid aspect-square place-items-center rounded-xl bg-soft p-3 text-center text-xs text-muted ${working ? "animate-pulse" : ""}`}>{working ? "Setting up the studio…" : "Studio photo appears here"}</div>
+            <figcaption className="mt-1 text-center text-xs text-muted">AI-styled</figcaption>
+          </figure>
+        </div>
+      )}
       {products.length === 0 ? <p className="mt-3 text-sm">Add a product first. In the chat, say for example: “Add Bagh print dupatta 850 rupees per piece”.</p> : (
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <select className="field w-auto min-w-0 flex-1" aria-label="Which product is this?" value={target} onChange={(e) => setTarget(e.target.value)}>{products.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>

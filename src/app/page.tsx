@@ -4,7 +4,7 @@ import { Shutter } from "@/components/landing/Shutter";
 import { Bench } from "@/components/landing/Bench";
 import { PrintTable } from "@/components/landing/PrintTable";
 import { Ledger } from "@/components/landing/Ledger";
-import { PhotoLens, Showroom } from "@/components/landing/Interactive";
+import { PhotoCompare, Showroom } from "@/components/landing/Interactive";
 import { Street } from "@/components/landing/Street";
 import { Chip } from "@/components/Chip";
 import { CHANNELS } from "@/lib/channels";
@@ -89,7 +89,7 @@ export default function Landing() {
           <p>No studio, lights or photographer. Upload the picture you already took and pick a scene: clean studio, window daylight, teak table, linen or festive.</p>
           <p className="fine">Both versions here are AI-made samples for the demo shop. AI can alter fine detail, so you compare before using any picture.</p>
         </div>
-        <PhotoLens />
+        <PhotoCompare />
       </section>
 
       <section id="ledger" className="ledger">

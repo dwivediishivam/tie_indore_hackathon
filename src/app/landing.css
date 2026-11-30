@@ -120,16 +120,12 @@
 .studio-words p + p, .studio-words h2 + p { margin-top: 1.1rem; }
 .studio-words .hand { color: var(--yellow); }
 .lightbox { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 1.1rem; }
-.lightbox-view { position: relative; width: min(100%, 38rem, 62svh); aspect-ratio: 1; overflow: hidden; touch-action: pan-y; cursor: none; user-select: none; }
-.lightbox-view img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
-.developed { transition: clip-path .08s linear; }
-.loupe { position: absolute; width: 42%; aspect-ratio: 1; border: 7px solid var(--yellow); border-radius: 50%; transform: translate(-50%, -50%); box-shadow: 0 10px 28px rgb(0 0 0 / .55); pointer-events: none; }
-.stick-label { position: absolute; left: 0; bottom: 0; background: var(--yellow); color: var(--ink); font-weight: 800; font-size: .85rem; padding: .2rem .7rem; }
+.lightbox-view { max-width: min(38rem, 62svh); }
+.drag-hint { font-size: .9rem; }
 .contact-sheet { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; }
 .contact-sheet button { background: #fff; color: var(--ink); padding: 4px 4px 2px; font: .72rem var(--font-slip), monospace; opacity: .6; }
 .contact-sheet button[aria-pressed="true"] { opacity: 1; transform: rotate(-3deg) translateY(-4px); }
 .contact-sheet img { width: 3.8rem; height: 3.8rem; object-fit: cover; }
-.lightbox .plate { box-shadow: 5px 5px 0 var(--red); }
 
 /* 5. Ledger */
 .ledger { background: var(--wall); padding: 6rem clamp(1.1rem, 5vw, 5rem); }
