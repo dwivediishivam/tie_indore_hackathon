@@ -18,7 +18,7 @@ const stockLine = (p: Product) => (p.quantity === undefined ? null : p.quantity 
 const pill = "inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-6 text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-40 [&_svg]:size-4";
 
 /** The shop website. The same component renders the public page and the owner's live preview. */
-export function Site({ record, preview = false, online = false }: { record: PublicRecord; preview?: boolean; online?: boolean }) {
+export function Site({ record, preview = false, online = false, sample = false }: { record: PublicRecord; preview?: boolean; online?: boolean; sample?: boolean }) {
   const [qty, setQty] = useState<Record<string, number>>({});
   const [bagOpen, setBagOpen] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
@@ -248,7 +248,7 @@ export function Site({ record, preview = false, online = false }: { record: Publ
           </div>
         </Dialog>
       )}
-      {bagOpen && <Bag record={record} qty={qty} change={change} clear={() => setQty({})} close={() => setBagOpen(false)} preview={preview} online={online} color={t.main} style={brandStyle} />}
+      {bagOpen && <Bag record={record} qty={qty} change={change} clear={() => setQty({})} close={() => setBagOpen(false)} preview={preview} online={online} sample={sample} color={t.main} style={brandStyle} />}
     </div>
   );
 }

@@ -15,7 +15,7 @@ export default function Shops() {
       <PublicHeader links={[["/shops", "Shops"], ["/example", "Example shop"], ["/verify", "Verify a shop"]]} />
       <main className="mx-auto max-w-6xl px-4 pb-20 sm:px-6">
         <h1 className="mt-12 font-display text-4xl leading-tight sm:text-5xl">Shops on Vyapar Setu</h1>
-        <p className="mt-3 max-w-2xl leading-relaxed text-muted">Small Indian brands, each with its own look and website, built in a conversation. These are sample shops made up for the demo, so ordering is switched off.</p>
+        <p className="mt-3 max-w-2xl leading-relaxed text-muted">Small Indian brands, each with its own look and website, built in a conversation. These are sample shops made up for the demo. You can try Pay online in test mode: no real money moves.</p>
         <ul className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {SAMPLE_SHOPS.map(({ slug, trade, record }) => {
             const b = record.business;

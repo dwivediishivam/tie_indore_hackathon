@@ -8,8 +8,8 @@ import { Dialog } from "../ui/dialog";
 
 interface Placed { ref: string; total: number; method: PaymentMethod; whatsapp: string | null; upi: string | null; payLink: string | null; qr?: string }
 
-export function Bag({ record, qty, change, clear, close, preview, online, color, style }: {
-  record: PublicRecord; qty: Record<string, number>; change: (id: string, by: number) => void; clear: () => void; close: () => void; preview: boolean; online: boolean; color: string; style?: CSSProperties;
+export function Bag({ record, qty, change, clear, close, preview, online, sample, color, style }: {
+  record: PublicRecord; qty: Record<string, number>; change: (id: string, by: number) => void; clear: () => void; close: () => void; preview: boolean; online: boolean; sample: boolean; color: string; style?: CSSProperties;
 }) {
   const [placed, setPlaced] = useState<Placed | null>(null);
   const [error, setError] = useState("");
@@ -23,7 +23,7 @@ export function Bag({ record, qty, change, clear, close, preview, online, color,
     setBusy(true);
     setError("");
     try {
-      const res = await fetch("/api/orders", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
+      const res = await fetch(sample ? "/api/sample-checkout" : "/api/orders", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
         slug: record.slug, version: record.version, method, items: lines.map((p) => ({ productId: p.id, qty: qty[p.id] })),
       }) });
       const json = await res.json();
@@ -86,9 +86,9 @@ export function Bag({ record, qty, change, clear, close, preview, online, color,
       </div>
       <div className="space-y-2 border-t border-line px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
         <p className="flex justify-between pb-1 font-semibold"><span>Total</span><span className="tabular-nums">₹{total.toLocaleString("en-IN")}</span></p>
-        {preview && <p className="rounded-lg bg-warning-soft px-3 py-2 text-xs text-warning">This is a preview. Ordering works on the published website.</p>}
+        {preview && !sample && <p className="rounded-lg bg-warning-soft px-3 py-2 text-xs text-warning">This is a preview. Ordering works on the published website.</p>}
         {online && <>
-          <button className={button} style={solid} disabled={preview || !total || busy} onClick={() => checkout("dodo")}><CreditCard />Pay online, card or UPI</button>
+          <button className={button} style={solid} disabled={(preview && !sample) || !total || busy} onClick={() => checkout("dodo")}><CreditCard />Pay online, card or UPI</button>
           <p className="text-center text-xs text-muted">Secure checkout by Dodo Payments, in test mode: no real money moves.</p>
         </>}
         {b.whatsapp && <button className={online ? quiet : button} style={online ? undefined : solid} disabled={preview || !total || busy} onClick={() => checkout("whatsapp")}><MessageCircle />Order on WhatsApp</button>}
