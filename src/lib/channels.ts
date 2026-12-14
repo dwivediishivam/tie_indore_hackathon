@@ -1,11 +1,13 @@
 import type { Passport } from "./schema.ts";
 
-export type Category = "Sell online" | "Marketing" | "Payments" | "Delivery" | "Government" | "Finance and banks" | "Accounting";
-export const CATEGORIES: Category[] = ["Sell online", "Marketing", "Payments", "Delivery", "Government", "Finance and banks", "Accounting"];
+export type Category = "AI services" | "Sell online" | "Marketing" | "Payments" | "Delivery" | "Government" | "Finance and banks" | "Accounting";
+export const CATEGORIES: Category[] = ["AI services", "Sell online", "Marketing", "Payments", "Delivery", "Government", "Finance and banks", "Accounting"];
 export interface Need { label: string; met: boolean }
 export interface Channel {
   id: string; name: string; category: Category; what: string; url: string;
   only?: "food_manufacturer" | "handicraft_textile";
+  /** Built by Vyapar Setu itself, not a partner: no outside site, eligibility list or application to track. */
+  own?: true;
   /** What a real connection would send, shown to the owner. */
   shares: string[];
   pack?: "csv" | "ondc" | "whatsapp" | "social";
@@ -31,6 +33,24 @@ const ORDERS = ["Order reference, items and amount"];
  * not each service's official eligibility list, which the owner must read on the service's own site.
  */
 export const CHANNELS: Channel[] = [
+  {
+    id: "website-assistant", name: "Setu Website Assistant", category: "AI services", own: true, url: "",
+    what: "An AI assistant on your website that chats with buyers in Hindi, English and other Indian languages. It answers questions about your products, prices, stock and ordering from your shop record, and hands anything else to you on WhatsApp.",
+    shares: ["Your products, prices, stock and questions and answers", "Buyers' questions, kept for you to read"],
+    needs: (p) => [catalogue(p), has("Questions and answers on your website", p.faq?.length), has("WhatsApp number", p.business.whatsapp)],
+  },
+  {
+    id: "call-assistant", name: "Setu Call Assistant", category: "AI services", own: true, url: "",
+    what: "A phone number your customers can call at any hour. An AI voice assistant answers in the caller's language, tells them about your products and prices, notes their order and sends it to you on WhatsApp.",
+    shares: ["Your products, prices and opening hours", "Callers' numbers and order requests, sent only to you"],
+    needs: (p) => [catalogue(p), has("Opening hours", p.business.hours), has("WhatsApp number", p.business.whatsapp)],
+  },
+  {
+    id: "global-number", name: "Setu Global Number", category: "AI services", own: true, url: "",
+    what: "An international phone number for your shop, so buyers abroad can call you without international charges on their side. Calls ring your phone, or the Call Assistant when you are busy.",
+    shares: ["Your business name and WhatsApp number"],
+    needs: (p) => [...basics(p), has("WhatsApp number", p.business.whatsapp)],
+  },
   { id: "ondc", name: "ONDC", category: "Sell online", what: "India's open commerce network, joined through a seller app.", url: "https://www.ondc.org/", pack: "ondc", shares: CATALOGUE, needs: shop },
   { id: "indiahandmade", name: "IndiaHandmade", category: "Sell online", what: "Government-backed marketplace for handloom and handicraft sellers.", url: "https://www.indiahandmade.com/", only: "handicraft_textile", pack: "csv", shares: CATALOGUE, needs: shop },
   { id: "amazon", name: "Amazon India", category: "Sell online", what: "Marketplace seller account. On the owner's laptop, Setu reads and updates Seller Central from chat: say “Mera Amazon store jodo”.", url: "https://sell.amazon.in/", pack: "csv", shares: CATALOGUE, needs: shop },

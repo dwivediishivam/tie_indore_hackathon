@@ -10,6 +10,8 @@ import { Street } from "@/components/landing/Street";
 import { PublicHeader } from "@/components/PublicHeader";
 import { Badge, buttonClass } from "@/components/ui";
 import { CHANNELS } from "@/lib/channels";
+
+const PARTNERS = CHANNELS.filter((c) => !c.own);
 import "./landing.css";
 
 const REPO = "https://github.com/dwivediishivam/tie_indore_hackathon";
@@ -119,8 +121,8 @@ export default function Landing() {
       </section>
 
       <section id="connections" className="lane">
-        <div className="lane-words"><h2>{CHANNELS.length} doors down the same lane</h2><p>For the ones that fit your trade, the app shows what your record already has, what a connection would share, and the official site. Most connectors are <Badge>Next</Badge> placeholders that send nothing until partners give API access. These names are not partners or endorsers.</p></div>
-        <Street names={CHANNELS.map((c) => c.name)} />
+        <div className="lane-words"><h2>{PARTNERS.length} doors down the same lane</h2><p>For the ones that fit your trade, the app shows what your record already has, what a connection would share, and the official site. Most connectors are <Badge>Next</Badge> placeholders that send nothing until partners give API access. These names are not partners or endorsers.</p></div>
+        <Street names={PARTNERS.map((c) => c.name)} />
       </section>
 
       <section className={`${section} bg-indigo-dye text-white`}>

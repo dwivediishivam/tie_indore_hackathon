@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Circle, CircleCheck, Download, ExternalLink, Search } from "lucide-react";
+import { ArrowRight, Bot, Circle, CircleCheck, Download, ExternalLink, Globe, type LucideIcon, PhoneCall, Search } from "lucide-react";
 import { useState } from "react";
 import { Badge, Button, buttonClass, Chip, Field, Input, PageHeader, Select } from "@/components/ui";
 import { Dialog } from "@/components/ui/dialog";
@@ -23,7 +23,7 @@ export function Connections({ data, busy, call, go }: PanelProps) {
 
   return (
     <>
-      <PageHeader title="Apps & services" description="Marketplaces, payments, delivery and government services your shop can connect to. Most are coming soon; the ones marked Available work today." />
+      <PageHeader title="Apps & services" description="AI services from Vyapar Setu, and the marketplaces, payments, delivery and government services your shop can connect to. Most are coming soon; the ones marked Available work today." />
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
         <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0 sm:pb-0 lg:flex-1" role="group" aria-label="Categories">
           {(["All", ...CATEGORIES] as const).map((c) => <Chip key={c} className="shrink-0" selected={category === c} onClick={() => setCategory(c)}>{c}</Chip>)}
@@ -63,26 +63,30 @@ export function Connections({ data, busy, call, go }: PanelProps) {
               <span className="sr-only">{n.met ? "Ready:" : "Missing:"}</span>{n.label}
             </li>
           ))}</ul>
-          <p className="mt-2 text-xs text-muted">This is not the service&apos;s official eligibility list. Read its requirements on its own site.</p>
-          <h3 className="mt-5 text-sm font-semibold">What it will share when connected</h3>
+          {!open.own && <p className="mt-2 text-xs text-muted">This is not the service&apos;s official eligibility list. Read its requirements on its own site.</p>}
+          <h3 className="mt-5 text-sm font-semibold">{open.own ? "What it will use from your shop" : "What it will share when connected"}</h3>
           <ul className="mt-2 list-disc space-y-1 pl-5 text-sm marker:text-faint">{open.shares.map((s) => <li key={s}>{s}</li>)}</ul>
           <div className="mt-6 flex flex-wrap gap-2">
             {WORKS_NOW[open.id] && <Button variant="primary" onClick={() => go(WORKS_NOW[open.id][1])}>{WORKS_NOW[open.id][0]}<ArrowRight /></Button>}
-            <a className={buttonClass()} href={open.url} target="_blank" rel="noreferrer"><ExternalLink />Open official site</a>
+            {!open.own && <a className={buttonClass()} href={open.url} target="_blank" rel="noreferrer"><ExternalLink />Open official site</a>}
             {open.pack && data.exports?.[open.pack] && <a className={buttonClass()} download={PACKS[open.pack]} href={downloadHref(data.exports[open.pack]!)}><Download />Download product file</a>}
           </div>
-          <Field label="My progress" className="mt-5 border-t border-line pt-5">
+          {open.own ? <p className="mt-5 border-t border-line pt-5 text-sm text-muted">Built by Vyapar Setu. It will appear here, ready to switch on, when it launches.</p> : <Field label="My progress" className="mt-5 border-t border-line pt-5">
             <Select className="w-48" aria-label={`My progress with ${open.name}`} disabled={busy} value={data.progress[open.id] ?? ""} onChange={(e) => call("/api/progress", { channelId: open.id, value: e.target.value || null })}>
               <option value="">Not started</option><option value="started">I started</option><option value="applied">I applied</option><option value="done">I finished</option>
             </Select>
-          </Field>
+          </Field>}
         </Dialog>
       )}
     </>
   );
 }
 
+const OWN_ICONS: Record<string, LucideIcon> = { "website-assistant": Bot, "call-assistant": PhoneCall, "global-number": Globe };
+
 function Logo({ id, name }: { id: string; name: string }) {
+  const Icon = OWN_ICONS[id];
+  if (Icon) return <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-lg bg-brand text-white"><Icon className="size-5" /></span>;
   /* eslint-disable-next-line @next/next/no-img-element */
   if (LOGOS.has(id)) return <img src={`/logos/${id}.png`} alt="" className="size-10 shrink-0 rounded-lg border border-line bg-white object-contain p-1" />;
   return <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-lg bg-brand-soft text-sm font-semibold text-deep">{name.replace(/[^A-Za-z ]/g, "").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase()}</span>;
