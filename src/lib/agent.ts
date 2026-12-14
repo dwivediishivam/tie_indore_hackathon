@@ -27,7 +27,7 @@ export type OrderUpdate = z.infer<typeof orderUpdateSchema>;
 
 /** Identity, payment and licence details are read from the owner's own words, never written by a model. */
 export const PROTECTED = ["whatsapp", "upiId", "fssaiNumber", "gstin", "ownerName", "turnoverRupees", "paymentLink"] as const;
-const AI_COMMANDS = ["set_business", "add_product", "set_price", "set_stock", "set_description", "set_category", "remove_product", "set_faq", "set_photo", "set_banner", "set_gallery", "publish"];
+const AI_COMMANDS = ["set_business", "add_product", "set_price", "set_stock", "set_description", "set_category", "remove_product", "set_hidden", "set_faq", "set_photo", "set_banner", "set_gallery", "publish"];
 const ACTIONS = ["photos", "banner", "website", "publish", "share", "products", "orders", "connectors", "data"] as const;
 const orderUpdateSchema = z.strictObject({ type: z.literal("set_order"), orderId: z.string(), status: z.enum(["new", "accepted", "fulfilled", "cancelled"]).optional(), paid: z.boolean().optional() });
 const SITE_TEXT = ["headline", "story", "announcement", "description", "tagline", "hours", "deliveryArea", "address"] as const;
@@ -60,7 +60,7 @@ const asksToPublish = (message: string) => /\b(publish|live|launch|online kar|we
 
 const KEYS: Record<string, string[]> = {
   add_product: ["name", "price", "unit", "description", "category"], set_price: ["productId", "price"], set_stock: ["productId", "inStock"],
-  set_description: ["productId", "description"], set_category: ["productId", "category"], remove_product: ["productId"], set_faq: ["faq"], publish: [],
+  set_description: ["productId", "description"], set_category: ["productId", "category"], remove_product: ["productId"], set_hidden: ["productId", "hidden"], set_faq: ["faq"], publish: [],
   set_photo: ["productId", "photo"], set_banner: ["banner"], set_gallery: ["gallery"],
 };
 const BUSINESS_KEYS = Object.keys(businessSchema.shape);
@@ -107,7 +107,7 @@ export function screen(raw: unknown[], message: string, ownerText: string, passp
     }
     const command = parsed.data;
     if (command.type === "publish" && !asksToPublish(message)) continue;
-    if (risky && ["set_price", "set_stock", "remove_product", "publish"].includes(command.type)) continue;
+    if (risky && ["set_price", "set_stock", "set_hidden", "remove_product", "publish"].includes(command.type)) continue;
     if (!groundedInMessage(command, ownerText)) { notes.push("I left out a price you had not told me."); continue; }
 
     // Drop only the sentence that overreaches, keeping the rest of the draft.
@@ -183,7 +183,7 @@ DESIGN
 COMMANDS (only these; each is a separate item in "commands", and set_faq never goes inside set_business)
 {"type":"set_business","fields":{...}} optional fields: name, kind ("handicraft_textile"|"food_manufacturer"|"other_goods"), description, tagline (max 90), headline (max 90), story (max 900), announcement (max 140), city, state, address, hours, deliveryArea, theme ("madder"|"indigo"|"ink"|"red"|"saffron"|"green"|"blue"), template ("heritage" classic craft look | "bazaar" bold and colourful | "gallery" minimal, photo first), brand (the shop's own look: {"name": 2-3 words, "main", "deep", "accent", "paper": "#rrggbb", "fonts": "craft"|"modern"|"friendly"|"elegant", "motif": "buta" block-print pattern | "plain"}), sellsOnMarketplaces, sellsOutsideState, prepackaged
 {"type":"add_product","name","price","unit","category","description"}
-{"type":"set_price","productId","price"} {"type":"set_stock","productId","inStock"} {"type":"set_description","productId","description"} {"type":"set_category","productId","category"} {"type":"remove_product","productId"}
+{"type":"set_price","productId","price"} {"type":"set_stock","productId","inStock"} {"type":"set_hidden","productId","hidden":true|false} (hides a sold-out product from the website until it is back in stock) {"type":"set_description","productId","description"} {"type":"set_category","productId","category"} {"type":"remove_product","productId"}
 {"type":"set_faq","faq":[{"q","a"}]} (replaces all questions; max 8)
 {"type":"set_photo","productId","photo"} {"type":"set_banner","banner"} (null removes it) {"type":"set_gallery","gallery":[...]} (the full list, max 6) — photo paths come from attachedPhotos, cover or gallery
 {"type":"set_order","orderId","status":"new"|"accepted"|"fulfilled"|"cancelled","paid":true|false} (status and paid are each optional; applies at once)

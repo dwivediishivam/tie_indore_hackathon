@@ -43,12 +43,16 @@ export default function App() {
     setError("");
     try {
       const res = await fetch(url, payload ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) } : { cache: "no-store" });
-      const json = await res.json().catch(() => ({ error: "Something went wrong." }));
-      if (!res.ok) throw new Error(json.error);
+      const json = await res.json().catch(() => ({ error: "The server had a problem or took too long, so nothing changed. Please try again." }));
+      if (!res.ok) {
+        // The server said no, often because the screen is out of date (for example, a change already applied elsewhere), so refresh it.
+        void fetch("/api/workspace", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((fresh) => fresh && setData(fresh)).catch(() => {});
+        throw new Error(json.error);
+      }
       setData(json);
       return true;
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not reach the server.");
+      setError(e instanceof TypeError ? "Could not reach the server, so nothing changed. Check your internet and try again." : e instanceof Error ? e.message : "Something went wrong.");
       return false;
     } finally {
       setBusy(false);
@@ -153,10 +157,11 @@ export default function App() {
       <main id="screen" className={cn("relative order-1 min-h-0 min-w-0 flex-1 overscroll-contain lg:order-2", screen === "build" ? "overflow-hidden" : "overflow-y-auto")}>
         {!Screen ? <Build {...props} error={error} sending={sending} /> : (
           <div className={cn("mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8", data.pending ? "pb-72 lg:pb-56" : "pb-16")}>
-            {error && <Alert className="mb-4">{error}</Alert>}
+            {error && !data.pending && <Alert className="mb-4">{error}</Alert>}
             <Screen {...props} />
             {data.pending && (
-              <div className="fixed inset-x-3 bottom-[calc(4rem+env(safe-area-inset-bottom)+0.75rem)] z-40 lg:inset-x-auto lg:bottom-4 lg:right-4 lg:w-[420px]">
+              <div className="fixed inset-x-3 bottom-[calc(4rem+env(safe-area-inset-bottom)+0.75rem)] z-40 space-y-2 lg:inset-x-auto lg:bottom-4 lg:right-4 lg:w-[420px]">
+                {error && <Alert className="shadow-lg">{error}</Alert>}
                 <ProposalCard data={data} busy={busy} call={call} compact />
               </div>
             )}

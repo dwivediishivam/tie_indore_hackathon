@@ -40,7 +40,7 @@ export function fillPage(html: string, shop: Shop): string {
     products: shop.products.length ? "yes" : "", faq: shop.faq?.length ? "yes" : "",
   };
   const withLoops = html
-    .replace(/<!--setu:products-->([\s\S]*?)<!--\/setu:products-->/g, (_, block: string) => shop.products.map((p) => fill(block, {
+    .replace(/<!--setu:products-->([\s\S]*?)<!--\/setu:products-->/g, (_, block: string) => shop.products.map((p) => fill(p.inStock ? block : soldOut(block), {
       "product.id": p.id, "product.name": p.name, "product.price": `₹${p.price.toLocaleString("en-IN")}`, "product.unit": p.unit ?? "",
       "product.description": p.description ?? "", "product.category": p.category ?? "", "product.photo": p.photo ?? placeholder(p.name),
       "product.available": p.inStock ? "yes" : "", "product.soldout": p.inStock ? "" : "yes",
@@ -53,7 +53,7 @@ export function fillPage(html: string, shop: Shop): string {
 /** The page as a sandboxed document: a no-network policy first, and the bridge that hands bag clicks to the parent page. */
 export function framePage(html: string, origin: string): string {
   const csp = `default-src 'none'; img-src ${origin} data: https:; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'`;
-  const head = `<meta http-equiv="Content-Security-Policy" content="${csp}">`;
+  const head = `<meta http-equiv="Content-Security-Policy" content="${csp}"><style>[data-setu-soldout]{display:none!important}</style>`;
   // Meta tags from the page are dropped so it cannot redirect itself or relax the policy.
   const page = html.replace(/<meta\b[^>]*http-equiv[^>]*>/gi, "");
   const withHead = /<head[^>]*>/i.test(page) ? page.replace(/<head[^>]*>/i, (m) => m + head) : page.replace(/<html[^>]*>/i, (m) => `${m}<head>${head}</head>`);
@@ -84,7 +84,7 @@ OUTPUT
 
 LIVE DATA: never type the shop's facts into the page; use these tokens, so later edits show up without a redesign.
 - Shop: {{shop.name}} {{shop.tagline}} {{shop.headline}} {{shop.description}} {{shop.story}} {{shop.city}} {{shop.state}} {{shop.place}} {{shop.address}} {{shop.hours}} {{shop.delivery}} {{shop.whatsapp}} {{shop.whatsapp_link}} {{shop.cover}} (an image URL) {{shop.year}}
-- Products: write ONE block <!--setu:products--> … <!--/setu:products-->; it repeats once per product. Inside it use {{product.name}} {{product.price}} (already formatted, like ₹1,250) {{product.unit}} {{product.description}} {{product.category}} {{product.photo}} (an image URL; always present) {{product.id}}. Every product needs a button with data-setu-add="{{product.id}}", which adds it to the bag. Product tokens work only inside this block; elsewhere they come out empty.
+- Products: write ONE block <!--setu:products--> … <!--/setu:products-->; it repeats once per product. Inside it use {{product.name}} {{product.price}} (already formatted, like ₹1,250) {{product.unit}} {{product.description}} {{product.category}} {{product.photo}} (an image URL; always present) {{product.id}}. Every product needs a button with data-setu-add="{{product.id}}", which adds it to the bag. Product tokens work only inside this block; elsewhere they come out empty. The app hides the add button of a sold-out product, so show a short "Sold out" note with <!--setu:if product.soldout-->.
 - Questions: an optional block <!--setu:faq--> … <!--/setu:faq--> repeats per question, with {{faq.q}} and {{faq.a}}.
 - Conditions: <!--setu:if KEY--> … <!--/setu:if KEY--> shows its content only when KEY has a value. KEY is a shop token name (like shop.story or shop.whatsapp_link), products, faq, or inside the products block product.description, product.available or product.soldout. Wrap everything that can be empty, so the page never shows placeholder text or an empty section. Do not nest two conditions with the same KEY.
 - Put a bag button with the attribute data-setu-bag in a sticky header, with <span data-setu-count>0</span> inside it for the item count. Buying happens only through data-setu-add and data-setu-bag: no forms, no checkout of your own.
@@ -103,6 +103,11 @@ function fill(block: string, values: Record<string, string>): string {
   return block
     .replace(/<!--setu:if ([\w.]+)-->([\s\S]*?)<!--\/setu:if \1-->/g, (whole, key: string, inner: string) => (key in values ? (values[key] ? fill(inner, values) : "") : whole))
     .replace(/\{\{([\w.]+)\}\}/g, (whole, key: string) => (key in values ? escapeHtml(values[key]) : whole));
+}
+
+/** Marks a sold-out product's add buttons, which the framed page hides. */
+function soldOut(block: string): string {
+  return block.replaceAll('data-setu-add="{{product.id}}"', 'data-setu-add="{{product.id}}" data-setu-soldout');
 }
 
 function escapeHtml(value: string): string {

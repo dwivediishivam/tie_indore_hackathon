@@ -109,6 +109,7 @@ const KINDS = [["whatsapp", "WhatsApp broadcast"], ["caption", "Instagram captio
 
 function Writer({ data, busy, propose }: Pick<PanelProps, "data" | "busy" | "propose">) {
   const [kind, setKind] = useState<(typeof KINDS)[number][0]>("whatsapp");
+  const [language, setLanguage] = useState<"english" | "hindi" | "hinglish">("hinglish");
   const [productId, setProductId] = useState("");
   const [result, setResult] = useState<{ options: string[]; blocked: number } | null>(null);
   const [status, setStatus] = useState("");
@@ -118,7 +119,7 @@ function Writer({ data, busy, propose }: Pick<PanelProps, "data" | "busy" | "pro
   async function draft() {
     setStatus("Writing…");
     setResult(null);
-    try { setResult(await post("/api/draft", { kind, productId: kind === "description" ? product?.id : undefined })); setStatus(""); }
+    try { setResult(await post("/api/draft", { kind, language, productId: kind === "description" ? product?.id : undefined })); setStatus(""); }
     catch (e) { setStatus(e instanceof Error ? e.message : "Could not write."); }
   }
 
@@ -127,6 +128,10 @@ function Writer({ data, busy, propose }: Pick<PanelProps, "data" | "busy" | "pro
       <CardHeader title="AI writer" description={data.model ? "Check every word before you post it." : "Needs an AI model. The ready-made messages above work without one."} />
       {data.model && (
         <div className="flex flex-wrap items-end gap-3">
+          <div className="grid w-full gap-1.5">
+            <span className="text-sm font-medium text-ink">Language</span>
+            <Segmented label="Language" value={language} onChange={(v) => { setLanguage(v); setResult(null); }} options={[["english", "English"], ["hindi", "हिंदी"], ["hinglish", "Hinglish"]]} />
+          </div>
           <Field label="What to write" className="min-w-44 flex-1"><Select value={kind} onChange={(e) => { setKind(e.target.value as typeof kind); setResult(null); }}>{KINDS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Select></Field>
           {kind === "description" && <Field label="Product to describe" className="min-w-44 flex-1"><Select value={product?.id ?? ""} onChange={(e) => { setProductId(e.target.value); setResult(null); }}>{data.passport.products.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</Select></Field>}
           <Button variant="primary" onClick={draft} disabled={busy || writing || (kind === "description" && !product)}>{writing ? <Spinner /> : <WandSparkles />}Write 3 options</Button>

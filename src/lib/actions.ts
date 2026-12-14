@@ -130,6 +130,13 @@ export function apply(passport: Passport, commands: Command[]): { passport: Pass
         changes.push({ label: "Gallery", before: `${next.gallery?.length ?? 0} pictures`, after: `${c.gallery.length} pictures`, image: c.gallery[0] });
         next.gallery = c.gallery; next.galleryAi = Boolean(c.ai);
         break;
+      case "set_hidden": {
+        const p = productOf(next, c.productId);
+        if (Boolean(p.hideWhenSoldOut) === c.hidden) break;
+        changes.push({ label: `${p.name} while sold out`, before: c.hidden ? "shown on website" : "hidden from website", after: c.hidden ? "hidden from website" : "shown on website" });
+        if (c.hidden) p.hideWhenSoldOut = true; else delete p.hideWhenSoldOut;
+        break;
+      }
       case "set_page": {
         if ((next.page?.html ?? null) === c.html) break;
         const problems = c.html ? pageProblems(c.html) : [];
@@ -207,6 +214,7 @@ export function toPublicRecord(slug: string, version: number, passport: Passport
   const { business, ...site } = structuredClone(passport);
   return {
     ...site,
+    products: site.products.filter((p) => p.inStock || !p.hideWhenSoldOut),
     schema: "vyapar-setu/public-record@2", slug, version, issuedAt, assurance: "self-declared",
     business: Object.fromEntries(PUBLIC_FIELDS.filter((k) => business[k] !== undefined).map((k) => [k, business[k]])),
   };
@@ -215,7 +223,7 @@ export function toPublicRecord(slug: string, version: number, passport: Passport
 /** The single path that mutates the Passport. It needs the id of the proposal the owner was shown. */
 export function approve(ws: Workspace, proposalId: string, key: KeyObject, now = new Date().toISOString()): Workspace {
   const pending = ws.pending;
-  if (!pending || pending.id !== proposalId) throw new ActionError("This proposal is no longer pending.");
+  if (!pending || pending.id !== proposalId) throw new ActionError("That change was already applied or discarded, maybe in another tab. The screen now shows the latest.");
   if (pending.baseVersion !== ws.version) throw new ActionError("The record changed after this preview. Please ask again.");
   assertOwnMedia(ws, pending.commands);
   const { passport, publish } = apply(ws.passport, pending.commands);

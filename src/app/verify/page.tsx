@@ -3,6 +3,8 @@
 import { FlaskConical, ShieldCheck } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { PublicHeader } from "@/components/PublicHeader";
+
+const UNREACHABLE = "Could not reach the server to check this. Check your internet and try again.";
 import { Alert, Button, Textarea } from "@/components/ui";
 
 export default function Verify() {
@@ -10,10 +12,10 @@ export default function Verify() {
   const [result, setResult] = useState<{ ok: "good" | "stale" | "bad"; message: string } | null>(null);
 
   const load = useCallback(async (slug: string) => {
-    const res = await fetch(`/api/record/${encodeURIComponent(slug)}`);
-    const json = await res.json();
-    if (res.ok) { setText(JSON.stringify(json, null, 2)); setResult(null); }
-    else setResult({ ok: "bad", message: json.error });
+    const res = await fetch(`/api/record/${encodeURIComponent(slug)}`).catch(() => null);
+    const json = await res?.json().catch(() => null);
+    if (res?.ok && json) { setText(JSON.stringify(json, null, 2)); setResult(null); }
+    else setResult({ ok: "bad", message: json?.error ?? UNREACHABLE });
   }, []);
   useEffect(() => {
     const slug = new URLSearchParams(location.search).get("slug");
@@ -23,9 +25,9 @@ export default function Verify() {
   async function check() {
     let parsed: unknown;
     try { parsed = JSON.parse(text); } catch { return setResult({ ok: "bad", message: "FAILED: this is not a readable record." }); }
-    const res = await fetch("/api/verify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(parsed) });
-    const json = await res.json();
-    if (!res.ok) setResult({ ok: "bad", message: json.error });
+    const res = await fetch("/api/verify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(parsed) }).catch(() => null);
+    const json = await res?.json().catch(() => null);
+    if (!res?.ok || !json) setResult({ ok: "bad", message: json?.error ?? UNREACHABLE });
     else if (!json.valid) setResult({ ok: "bad", message: "FAILED: this record was altered or was not signed by this platform." });
     else if (!json.current) setResult({ ok: "stale", message: `OUTDATED: the signature is genuine, but version ${json.version} is no longer current. Do not rely on its prices.` });
     else setResult({ ok: "good", message: `PASSED: unchanged and current (version ${json.version}). This does not prove the business details are true.` });

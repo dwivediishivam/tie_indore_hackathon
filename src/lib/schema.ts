@@ -73,6 +73,8 @@ export const productSchema = z.object({
   /** The owner's own unedited picture, shown to buyers whenever `photo` was restyled by AI. */
   original: mediaPath.optional(),
   aiPhoto: z.boolean().optional(),
+  /** Left off the website while sold out; it shows again once back in stock. */
+  hideWhenSoldOut: z.boolean().optional(),
 });
 
 export const faqSchema = z.array(z.strictObject({ q: text(140), a: text(400) })).max(8);
@@ -95,6 +97,7 @@ export const commandSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("set_banner"), banner: mediaPath.nullable(), ai: z.boolean().optional() }),
   z.strictObject({ type: z.literal("set_gallery"), gallery: mediaPath.array().max(6), ai: z.boolean().optional() }),
   z.strictObject({ type: z.literal("set_faq"), faq: faqSchema }),
+  z.strictObject({ type: z.literal("set_hidden"), productId: z.string(), hidden: z.boolean() }),
   /** A whole website page written by the model; null goes back to the standard layout. */
   z.strictObject({ type: z.literal("set_page"), html: z.string().max(PAGE_MAX).nullable() }),
   z.strictObject({ type: z.literal("publish") }),

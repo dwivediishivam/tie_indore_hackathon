@@ -14,7 +14,6 @@ import { Compare } from "../Compare";
 const money = (n: number) => `₹${n.toLocaleString("en-IN")}`;
 /** A count of 0 is sold out even if an older record still says inStock. */
 const available = (p: Product) => p.inStock && p.quantity !== 0;
-const outLabel = (p: Product) => (p.quantity === 0 ? "Sold out" : "Out of stock");
 const stockLine = (p: Product) => (p.quantity === undefined ? null : p.quantity <= 10 ? `Only ${p.quantity} left` : `${p.quantity} in stock`);
 const pill = "inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-6 text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-40 [&_svg]:size-4";
 
@@ -138,12 +137,14 @@ function ClassicSite({ record, preview = false, online = false, sample = false }
               <button className="relative overflow-hidden rounded-2xl bg-white" onClick={() => { setOpen(p.id); }} aria-label={`View ${p.name}`}>
                 <Picture product={p} color={t.main} pattern={buta} className="transition duration-500 group-hover:scale-[1.03] motion-reduce:transition-none" />
                 {p.aiPhoto && <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-white/90 px-2 py-0.5 text-xs font-semibold"><Sparkles className="size-3" />AI-styled photo</span>}
-                {!available(p) && <span className="absolute inset-x-0 bottom-0 bg-black/70 py-1.5 text-center text-xs font-semibold text-white">{outLabel(p)}</span>}
+                {!available(p) && <span className="absolute inset-x-0 bottom-0 bg-black/70 py-1.5 text-center text-xs font-semibold text-white">Sold out</span>}
               </button>
               <h3 className="mt-3 text-sm font-semibold sm:text-base">{p.name}</h3>
               <p className="text-sm text-black/60"><span className="text-base font-bold text-ink sm:text-lg">{money(p.price)}</span> / {p.unit}</p>
               {available(p) && stockLine(p) && <p className="text-xs font-semibold" style={{ color: t.accent }}>{stockLine(p)}</p>}
-              <button className={`${pill} mt-3 min-h-10 px-4`} style={outline} disabled={!available(p)} onClick={() => add(p.id)} aria-label={`Add ${p.name} to bag`}><Plus />Add to bag</button>
+              {available(p)
+                ? <button className={`${pill} mt-3 min-h-10 px-4`} style={outline} onClick={() => add(p.id)} aria-label={`Add ${p.name} to bag`}><Plus />Add to bag</button>
+                : <p className="mt-3 flex min-h-10 items-center text-sm font-semibold text-muted">Sold out</p>}
             </li>
           ))}
         </ul>
@@ -247,7 +248,9 @@ function ClassicSite({ record, preview = false, online = false, sample = false }
               {available(product) && stockLine(product) && <p className="mt-1 text-sm font-semibold" style={{ color: t.accent }}>{stockLine(product)}</p>}
               {product.description && <p className="mt-4 text-sm leading-relaxed text-black/70">{product.description}</p>}
               <div className="mt-auto space-y-2 pt-8">
-                <button className={`${pill} w-full`} style={solid} disabled={!available(product)} onClick={() => add(product.id)}>{available(product) ? <><ShoppingBag />Add to bag</> : outLabel(product)}</button>
+                {available(product)
+                  ? <button className={`${pill} w-full`} style={solid} onClick={() => add(product.id)}><ShoppingBag />Add to bag</button>
+                  : <p className="flex min-h-11 items-center justify-center rounded-full bg-subtle text-sm font-semibold text-muted">Sold out</p>}
                 {b.whatsapp && <a className={`${pill} w-full ring-1 ring-inset ring-black/20`} target="_blank" rel="noreferrer" href={`https://wa.me/91${b.whatsapp}?text=${encodeURIComponent(`Hello ${b.name}, I have a question about ${product.name} (${money(product.price)}).`)}`}><MessageCircle />Ask on WhatsApp</a>}
               </div>
             </div>

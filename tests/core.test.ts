@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { generateKeyPairSync } from "node:crypto";
 import { interpret } from "../src/lib/interpreter.ts";
-import { apply, approve, propose, ActionError } from "../src/lib/actions.ts";
+import { apply, approve, propose, toPublicRecord, ActionError } from "../src/lib/actions.ts";
 import { emptyWorkspace, commandSchema, type Workspace, type Command } from "../src/lib/schema.ts";
 import { publicKeyOf, verifyRecord, signRecord } from "../src/lib/signing.ts";
 import { findBreak } from "../src/lib/ledger.ts";
@@ -369,4 +369,15 @@ test("a brand kit sets the site's look, stays readable, and a preset colour repl
   assert.equal(ws.published!.record.business.brand?.name, "Sunny namkeen");
   ws = run(ws, [{ type: "set_business", fields: { theme: "indigo" } }]);
   assert.equal(ws.passport.business.brand, undefined);
+});
+
+test("a sold-out product can be left off the website until it is back in stock", () => {
+  const ws = withMedia();
+  const id = ws.passport.products[0].id;
+  const run = (commands: Command[]) => apply(ws.passport, commands).passport;
+  const hidden = run([{ type: "set_stock", productId: id, inStock: false }, { type: "set_hidden", productId: id, hidden: true }]);
+  assert.equal(toPublicRecord("shop-x", 2, hidden, "2026-12-14T00:00:00Z").products.length, 0);
+  const back = apply(hidden, [{ type: "set_stock", productId: id, inStock: true }]).passport;
+  assert.equal(toPublicRecord("shop-x", 3, back, "2026-12-14T00:00:00Z").products.length, 1);
+  assert.deepEqual(screen([{ type: "set_hidden", productId: id, hidden: true }], "do not hide the stole", "do not hide the stole", ws.passport).commands, []);
 });

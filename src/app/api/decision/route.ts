@@ -25,7 +25,7 @@ export async function POST(request: Request) {
     const { proposalId, approved } = await body(request, z.object({ proposalId: z.string(), approved: z.boolean() }));
     let planned: Job[] = [];
     const ws = await store().mutate(id, (current) => {
-      if (current.pending?.id !== proposalId) throw new ActionError("This proposal is no longer pending.");
+      if (current.pending?.id !== proposalId) throw new ActionError("That change was already applied or discarded, maybe in another tab. The screen now shows the latest.");
       const decided = approved ? approve(current, proposalId, signingKey()) : { ...current, pending: null };
       // An approved change also plans the matching Amazon Seller Central jobs for the owner's linked products.
       const next = approved ? afterApprove(current, decided, current.pending.commands) : decided;

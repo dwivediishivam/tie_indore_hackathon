@@ -29,7 +29,7 @@ test("filling a page repeats products, hides empty sections and escapes shop tex
   const html = fillPage(PAGE, shop(products));
   assert.match(html, /<title>Servey &lt;b&gt;<\/title>/);
   assert.match(html, /Pro ₹1,250<button data-setu-add="p1">/);
-  assert.match(html, /Team ₹2,900 sold out<button data-setu-add="p2">/);
+  assert.match(html, /Team ₹2,900 sold out<button data-setu-add="p2" data-setu-soldout>/);
   assert.doesNotMatch(html, /id="story"|\{\{|setu:if/);
   assert.match(html, /src="data:image\/svg\+xml,/);
   assert.doesNotMatch(fillPage(PAGE, shop([])), /<ul>/);
@@ -41,6 +41,7 @@ test("the framed page gets a no-network policy and the bag bridge, and loses its
   assert.match(framed, /<head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src https:\/\/shop.test/);
   assert.doesNotMatch(framed, /evil\.test/);
   assert.match(framed, /setu:"add"[\s\S]*<\/body><\/html>$/);
+  assert.match(framed, /\[data-setu-soldout\]\{display:none!important\}/);
 });
 
 test("a redesign note reworks the current page, and the brief never carries private contact details", () => {

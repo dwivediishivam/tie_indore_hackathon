@@ -56,22 +56,30 @@ export async function askPage(system: string, prompt: string, workspaceId: strin
   }
 }
 
+export const LANGUAGE_NAMES = ["english", "hindi", "hinglish"] as const;
+export type Language = (typeof LANGUAGE_NAMES)[number];
+const LANGUAGES: Record<Language, string> = {
+  english: "Write in simple, warm English.",
+  hindi: "Write in Hindi, in Devanagari script; keep product and brand names as they are.",
+  hinglish: "Write in Hinglish: Hindi in Roman letters, mixed naturally with English.",
+};
+
 const draftSchema = z.object({ options: z.array(z.string().trim().min(1).max(400)).max(3) });
 
 /** Marketing or description wording. Drafts with unbacked claims, or prices not in the record, are dropped. */
-export async function draftCopy(kind: "tagline" | "description" | "caption" | "whatsapp" | "festival", passport: Passport, productId?: string, workspaceId?: string) {
+export async function draftCopy(kind: "tagline" | "description" | "caption" | "whatsapp" | "festival", passport: Passport, productId?: string, workspaceId?: string, language: Language = "hinglish") {
   const { name, city, kind: type, description } = passport.business;
   const products = passport.products.filter((p) => !productId || p.id === productId).slice(0, 12).map(({ name, price, unit }) => ({ name, price, unit }));
   const limit = { tagline: 80, description: 220, caption: 380, whatsapp: 380, festival: 380 }[kind];
-  const ask = { tagline: "taglines", description: "product descriptions", caption: "Instagram captions with 3 hashtags", whatsapp: "friendly WhatsApp broadcast messages in Hinglish", festival: "festive-season greeting posts that invite orders" }[kind];
+  const ask = { tagline: "taglines", description: "product descriptions", caption: "Instagram captions with 3 hashtags", whatsapp: "friendly WhatsApp broadcast messages", festival: "festive-season greeting posts that invite orders" }[kind];
   const reply = draftSchema.safeParse(await askModel(
-    `Write 3 short ${ask} for a small Indian business as JSON {"options":[...]}, each under ${limit} characters. Use only the facts given. Never mention health benefits, organic, purity, GI tags, natural dyes, certification, approvals, rankings, guarantees, history, years, discounts or prices that are not given.`,
+    `Write 3 short ${ask} for a small Indian business as JSON {"options":[...]}, each under ${limit} characters. ${LANGUAGES[language]} Use only the facts given. Never mention health benefits, organic, purity, GI tags, natural dyes, certification, approvals, rankings, guarantees, history, years, discounts or prices that are not given.`,
     [{ role: "user", content: JSON.stringify({ name, city, type, description, products }) }], { workspaceId }));
   if (!reply.success) return { options: [], blocked: 0 };
   const prices = new Set(products.map((p) => p.price));
   const safe = reply.data.options.filter((text) => text.length <= limit && !findClaims(text).length
-    && !((kind === "description" || kind === "tagline") && /₹|\brupees?\b/i.test(text))
-    && !/%\s*off|\bdiscount\b|\bfree\b/i.test(text)
+    && !((kind === "description" || kind === "tagline") && /₹|\brupees?\b|रुपय/i.test(text))
+    && !/%\s*off|\bdiscount\b|\bfree\b|छूट|मुफ़?्त/i.test(text)
     && [...text.matchAll(/(?:₹|\brs\.?)\s*([\d,]+)/gi)].every((m) => prices.has(Number(m[1].replace(/,/g, "")))));
   return { options: safe, blocked: reply.data.options.length - safe.length };
 }

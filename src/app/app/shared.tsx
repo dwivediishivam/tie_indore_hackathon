@@ -24,8 +24,8 @@ export async function post<T>(url: string, payload: unknown): Promise<T> {
   let res: Response;
   try {
     res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
-  } catch { throw new Error("Could not reach the server."); }
-  const json = await res.json().catch(() => ({ error: "Something went wrong." }));
+  } catch { throw new Error("Could not reach the server, so nothing changed. Check your internet and try again."); }
+  const json = await res.json().catch(() => ({ error: "The server had a problem or took too long, so nothing changed. Please try again." }));
   if (!res.ok) throw new Error(json.error);
   return json as T;
 }

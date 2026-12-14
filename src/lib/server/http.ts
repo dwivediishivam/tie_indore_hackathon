@@ -50,13 +50,13 @@ export async function body<T>(request: Request, schema: z.ZodType<T>, maxBytes =
   const h = await headers();
   const origin = h.get("origin");
   if (origin && new URL(origin).host !== (h.get("x-forwarded-host") ?? h.get("host"))) throw new HttpError(403, "Cross-site request blocked.");
-  if (!request.headers.get("content-type")?.startsWith("application/json")) throw new HttpError(415, "Send JSON.");
+  if (!request.headers.get("content-type")?.startsWith("application/json")) throw new HttpError(415, NOT_UNDERSTOOD);
   const text = await request.text();
   if (Buffer.byteLength(text) > maxBytes) throw new HttpError(413, "That is too large.");
   let json: unknown;
-  try { json = JSON.parse(text); } catch { throw new HttpError(400, "That is not valid JSON."); }
+  try { json = JSON.parse(text); } catch { throw new HttpError(400, NOT_UNDERSTOOD); }
   const result = schema.safeParse(json);
-  if (!result.success) throw new HttpError(400, result.error.issues[0]?.message ?? "Invalid request.");
+  if (!result.success) throw new HttpError(400, plainMessage(result.error.issues[0]?.message));
   return result.data;
 }
 
@@ -67,7 +67,7 @@ export async function handle(fn: () => Promise<unknown>) {
     if (error instanceof HttpError) return NextResponse.json({ error: error.message }, { status: error.status });
     if (error instanceof ActionError) return NextResponse.json({ error: error.message }, { status: 409 });
     console.error(error);
-    return NextResponse.json({ error: "Something went wrong." }, { status: 500 });
+    return NextResponse.json({ error: "Something went wrong on our side, so nothing changed. Please try again." }, { status: 500 });
   }
 }
 
@@ -78,4 +78,14 @@ export function rateLimit(key: string, perMinute: number) {
   const recent = (hits.get(key) ?? []).filter((t) => now - t < 60_000);
   if (recent.length >= perMinute) throw new HttpError(429, "Too many requests. Wait a minute.");
   hits.set(key, [...recent, now]);
+}
+
+const NOT_UNDERSTOOD = "That request was not understood, so nothing changed. Reload the page and try again.";
+
+/** Validation messages written for people pass through; zod's own wording ("Invalid input: expected …") never reaches an owner. */
+function plainMessage(message?: string): string {
+  if (!message || /^(Invalid|Expected|Unrecognized|Required)\b/.test(message)) return NOT_UNDERSTOOD;
+  if (/^Too big\b/.test(message)) return "That is too long. Shorten it and try again.";
+  if (/^Too small\b/.test(message)) return "That is too short or too small. Check it and try again.";
+  return message;
 }

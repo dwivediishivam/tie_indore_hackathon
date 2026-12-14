@@ -89,6 +89,18 @@ export function Chip({ selected, primary, className, ...props }: ButtonHTMLAttri
   );
 }
 
+/** An on/off switch with its label. */
+export function Switch({ checked, onChange, label, disabled }: { checked: boolean; onChange: (next: boolean) => void; label: ReactNode; disabled?: boolean }) {
+  return (
+    <button type="button" role="switch" aria-checked={checked} disabled={disabled} onClick={() => onChange(!checked)} className="group inline-flex items-center gap-2.5 text-sm font-medium disabled:opacity-50">
+      <span className={cn("relative inline-flex h-5 w-9 shrink-0 rounded-full transition-colors", checked ? "bg-brand" : "bg-line-strong")}>
+        <span className={cn("absolute top-0.5 size-4 rounded-full bg-white shadow-xs transition-transform", checked ? "translate-x-4.5" : "translate-x-0.5")} />
+      </span>
+      {label}
+    </button>
+  );
+}
+
 /** A small set of mutually exclusive buttons, such as Desktop / Phone. */
 export function Segmented<T extends string>({ label, value, options, onChange, size = "md", className }: {
   label: string; value: T; options: readonly (readonly [T, ReactNode])[]; onChange: (value: T) => void; size?: "sm" | "md"; className?: string;
