@@ -36,6 +36,14 @@ export function Build(props: PanelProps & { error: string; sending: string }) {
   const recognition = useRef<Recognition | null>(null);
   const end = useRef<HTMLDivElement>(null);
   const picker = useRef<HTMLDivElement>(null);
+  const input = useRef<HTMLTextAreaElement>(null);
+  // The box grows with the message, up to its max height, then scrolls.
+  useEffect(() => {
+    const box = input.current;
+    if (!box) return;
+    box.style.height = "auto";
+    box.style.height = `${box.scrollHeight}px`;
+  }, [message]);
   const empty = !data.chat.length && !sending;
 
   useEffect(() => {
@@ -155,7 +163,7 @@ export function Build(props: PanelProps & { error: string; sending: string }) {
             )}
             <form className="flex items-end gap-1.5 rounded-xl border border-line-strong bg-surface p-1.5 shadow-xs transition-colors focus-within:border-brand focus-within:ring-3 focus-within:ring-brand/15" onSubmit={(e) => { e.preventDefault(); void send(message); }}>
               <div ref={picker}><UploadButton className={buttonClass({ variant: "ghost", icon: true })} onUploaded={(paths) => setAttached((a) => [...a, ...paths].slice(0, 4))} onError={setUploadError}><Camera className="size-5" /><span className="sr-only">Add product photos</span></UploadButton></div>
-              <textarea className="max-h-28 min-h-10 min-w-0 flex-1 resize-none bg-transparent px-1.5 py-2.5 text-sm leading-5 placeholder:text-faint focus-visible:outline-none" rows={1} aria-label="Message" maxLength={1500} placeholder="Message Setu…" value={message}
+              <textarea ref={input} className="max-h-36 min-h-10 min-w-0 flex-1 resize-none overflow-y-auto bg-transparent px-1.5 py-2.5 text-sm leading-5 placeholder:text-faint focus-visible:outline-none" rows={1} aria-label="Message" maxLength={1500} placeholder="Message Setu…" value={message}
                 onChange={(e) => setMessage(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send(message); } }} />
               {voice && <Button type="button" variant="ghost" icon className="aria-pressed:bg-brand-soft aria-pressed:text-brand" aria-pressed={listening} title="Voice input uses your browser's speech service, which may send audio to the browser maker" onClick={listen}>{listening ? <Square className="size-4 fill-current" /> : <Mic className="size-5" />}<span className="sr-only">Voice input</span></Button>}
               <Button variant="primary" disabled={busy || (!message.trim() && !attached.length)}>{busy && sending ? <Spinner /> : <SendHorizontal />}Send</Button>
