@@ -110,7 +110,7 @@ export default function App() {
   const count = (id: ScreenId) => (id === "orders" && newOrders > 0 ? newOrders : 0);
 
   return (
-    <div className="app-shell flex h-[100dvh] flex-col overflow-hidden bg-canvas lg:flex-row">
+    <div className="app-shell relative flex h-[100dvh] flex-col overflow-hidden bg-canvas lg:flex-row">
       <header className="flex h-14 shrink-0 items-center gap-3 border-b border-line bg-surface px-4 lg:hidden">
         <Link href="/" aria-label="Vyapar Setu home"><Logo compact /></Link>
         <p className="min-w-0 flex-1 truncate text-sm font-semibold">{shopName}</p>
@@ -134,7 +134,7 @@ export default function App() {
             <div className="flex items-center justify-between gap-2"><p className="min-w-0 truncate text-sm font-semibold">{shopName}</p>{status}</div>
             {data.published
               ? <a className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-muted underline-offset-2 hover:text-ink hover:underline" href={`/s/${data.slug}`} target="_blank">Open website<ExternalLink aria-hidden className="size-3" /></a>
-              : <p className="mt-1 text-xs text-muted">Not published yet</p>}
+              : null}
           </div>
         </div>
         <ul className="grid grid-cols-5 lg:hidden">
@@ -150,7 +150,7 @@ export default function App() {
         </ul>
       </Dialog>
 
-      <main id="screen" className={cn("order-1 min-h-0 min-w-0 flex-1 lg:order-2", screen === "build" ? "overflow-hidden" : "overflow-y-auto")}>
+      <main id="screen" className={cn("relative order-1 min-h-0 min-w-0 flex-1 overscroll-contain lg:order-2", screen === "build" ? "overflow-hidden" : "overflow-y-auto")}>
         {!Screen ? <Build {...props} error={error} sending={sending} /> : (
           <div className={cn("mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8", data.pending ? "pb-72 lg:pb-56" : "pb-16")}>
             {error && <Alert className="mb-4">{error}</Alert>}

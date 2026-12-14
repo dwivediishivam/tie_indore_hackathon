@@ -2,7 +2,6 @@
 
 import { ArrowRight, Camera, Mic, SendHorizontal, Sparkles, Square, Trash, X } from "lucide-react";
 import { Fragment, useEffect, useRef, useState } from "react";
-import { Buta } from "@/components/motifs";
 import { Alert, Button, buttonClass, Chip, cn, Segmented, Spinner } from "@/components/ui";
 import { Artifact } from "../Artifact";
 import { Jobs } from "../Jobs";
@@ -83,7 +82,6 @@ export function Build(props: PanelProps & { error: string; sending: string }) {
       <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 p-3 sm:p-4 xl:grid-cols-[minmax(380px,460px)_1fr]">
         <section aria-label="Chat with Setu" className={cn(view === "chat" ? "flex" : "hidden", "min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-xs xl:flex")}>
           <header className="flex items-center gap-3 border-b border-line px-4 py-3">
-            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-brand text-white"><Buta className="size-5" /></span>
             <div className="min-w-0 flex-1">
               <h1 className="text-sm font-semibold leading-5">Setu</h1>
               <p className="truncate text-xs text-muted">{data.model ? "Shop assistant · Hindi, Hinglish, English" : "Built-in commands only: no AI model connected"}</p>
