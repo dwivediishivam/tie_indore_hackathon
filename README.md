@@ -47,7 +47,7 @@ Or start from nothing: `Meri Maheshwar mein handloom ki dukaan hai, naam Narmada
 
 | Feature | Status |
 |---|---|
-| Two-way chat that proposes changes, beside a live website preview | Live (`gpt-6-luna`, with built-in rules as a fallback) |
+| Two-way chat that proposes changes, beside a live website preview | Live (`gpt-6-luna`, with built-in rules as a fallback). Claude Opus 5.5 through Claude Code on the team laptop is wired up but **not yet tested with a real Anthropic key** |
 | Website: 3 designs, 7 colours, collections, product view, bag, story, gallery, FAQ, contact, search metadata | Live |
 | Photo studio: upload, 5 scenes, compare, original kept and shown to buyers | Live (`gpt-image-2.6-flare`) |
 | AI cover pictures (labelled as illustrations) and AI writer | Live |
@@ -71,7 +71,7 @@ Or start from nothing: `Meri Maheshwar mein handloom ki dukaan hai, naam Narmada
 flowchart LR
   O[Owner: chat, voice, forms, photos] --> A[Chat engine]
   A --> R1[Rules: simple edits and private details]
-  A --> M[gpt-6-luna]
+  A --> M[Claude Code on the team laptop, or gpt-6-luna]
   M --> S[Screening: price, claim and fact checks]
   R1 --> V[Strict command schema]
   S --> V
@@ -113,7 +113,7 @@ flowchart LR
 
 ## What it costs to run
 
-Measured in our tests at OpenAI list prices on 30 November 2026: one studio photo about USD 0.033 (about 6 to 12 seconds), one cover picture about USD 0.02. Chat and writing use `gpt-6-luna` (USD 0.10 / 0.50 per million input / output tokens); six sample chat messages averaged about USD 0.00023 each. Daily limits: `LLM_DAILY_LIMIT`, `LLM_IMAGE_DAILY_LIMIT` (per server instance).
+Measured in our tests at OpenAI list prices on 30 November 2026: one studio photo about USD 0.033 (about 6 to 12 seconds), one cover picture about USD 0.02. Chat and writing used `gpt-6-luna` (USD 0.10 / 0.50 per million input / output tokens); six sample chat messages averaged about USD 0.00023 each. Claude Opus 5.5 through Claude Code is not yet measured. Daily limits: `LLM_DAILY_LIMIT`, `LLM_IMAGE_DAILY_LIMIT` (per server instance).
 
 ## Run it
 
@@ -132,7 +132,12 @@ node --env-file=.env.local scripts/ai-safety.mjs          # uses the model
 
 Without keys, the demo shop, forms, simple chat commands, uploads, website, posters and orders still work. For AI, copy `.env.example` to `.env.local` and set `LLM_API_KEY`.
 
-**Deploy (Vercel):** set `SESSION_SECRET` and `SIGNING_PRIVATE_KEY` (`node scripts/gen-key.mjs`), storage (the five `SETU_S3_*` values, or `DATABASE_URL`) and the `LLM_*` values. Object storage must support conditional writes and keep the bucket private. Set a spending limit with the model provider.
+**Claude Code for chat and writing:** on the team laptop, put `WORKER_SECRET` (`openssl rand -hex 32`) and one credential in `worker/.env`, then run `npm run chat-worker`. Claude Code runs with no tools, none of the laptop's settings, sign-ins, MCP servers or plugins, and saves no sessions. When the worker is off, the chat falls back to the built-in rules.
+
+- **Claude plan (Pro or Max), personal use:** run `claude setup-token` and put the token in `worker/.env` as `CLAUDE_CODE_OAUTH_TOKEN`. On the same laptop, set `WORKER_URL=http://127.0.0.1:8787` and the same `WORKER_SECRET` in `.env.local`. For the deployed site, expose the worker with `tailscale funnel --bg --set-path /claude-worker http://127.0.0.1:8787`, and on Vercel set `WORKER_URL` to that address, the same `WORKER_SECRET`, and `CLAUDE_CODE_WORKSPACES` to your own workspace ID (your recovery key up to the dot). Put the same `CLAUDE_CODE_WORKSPACES` in `worker/.env`. Anthropic does not allow a plan to serve other people, so every other workspace gets the built-in rules, and the worker refuses any other workspace that reaches it through a tunnel.
+- **Anthropic API key, for everyone:** put `ANTHROPIC_API_KEY` (Claude Console) in `worker/.env` instead, expose the worker the same way, and leave `CLAUDE_CODE_WORKSPACES` unset.
+
+**Deploy (Vercel):** set `SESSION_SECRET` and `SIGNING_PRIVATE_KEY` (`node scripts/gen-key.mjs`), storage (the five `SETU_S3_*` values, or `DATABASE_URL`) and the `LLM_*` values (still needed for studio photos and cover pictures). Object storage must support conditional writes and keep the bucket private. Set a spending limit with the model provider.
 
 ## Limits
 
@@ -143,7 +148,7 @@ Without keys, the demo shop, forms, simple chat commands, uploads, website, post
 - Picture addresses are unguessable but not password-protected.
 - AI restyling can change fine detail of a product. The owner must compare before using it.
 - The claim filter matches a list of patterns and can be worded around. It is not a legal review.
-- **What goes to OpenAI:** chat messages with recent history, the draft shop details and product list (private fields left out), and any photo the owner asks to restyle. Long numbers, emails and UPI IDs are masked in chat text; names, free text and anything visible in a photo are not. Requests ask OpenAI not to store them.
+- **What goes to the model:** chat messages with recent history and the draft shop details and product list (private fields left out) go to Anthropic through the team laptop when `WORKER_URL` is set, otherwise to OpenAI. Any photo the owner asks to restyle goes to OpenAI. Long numbers, emails and UPI IDs are masked in chat text; names, free text and anything visible in a photo are not. Requests ask OpenAI not to store them; the laptop does not save chat sessions.
 - The demo shop shows the team's WhatsApp number publicly.
 
 ## Team Spambots

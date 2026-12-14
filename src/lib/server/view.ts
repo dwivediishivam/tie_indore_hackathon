@@ -21,7 +21,7 @@ export function view(ws: Workspace, origin: string) {
     /** What the website would look like if the waiting changes were applied. */
     previewRecord: toPublicRecord(ws.slug, ws.version, draft, new Date(0).toISOString()),
     channels: channelsFor(ws.passport),
-    model: modelName(),
+    model: modelName(ws.id),
     imageModel: imageModelName(),
     progress: ws.progress ?? {},
     sandbox: ws.sandbox ?? {},

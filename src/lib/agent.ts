@@ -168,7 +168,7 @@ const modelSchema = z.object({
   action: z.string().nullish(),
 });
 
-export async function converse(message: string, passport: Passport, history: ChatMessage[], published: boolean): Promise<AgentReply> {
+export async function converse(message: string, passport: Passport, history: ChatMessage[], published: boolean, workspaceId?: string): Promise<AgentReply> {
   const rules = interpret(message, passport);
 
   // Clear one-line edits need no model: they are instant, free and predictable.
@@ -180,10 +180,10 @@ export async function converse(message: string, passport: Passport, history: Cha
   const captured = Object.fromEntries(Object.entries(fromOwner).filter(([k, v]) => (PROTECTED as readonly string[]).includes(k) && commandSchema.safeParse({ type: "set_business", fields: { [k]: v } }).success));
   const capturedCommands: Command[] = Object.keys(captured).length ? [{ type: "set_business", fields: captured }] : [];
 
-  if (modelName()) {
+  if (modelName(workspaceId)) {
     const turns: Turn[] = history.slice(-12).map((m) => ({ role: m.role === "owner" ? "user" : "assistant", content: m.text }));
     turns.push({ role: "user", content: message });
-    const parsed = modelSchema.safeParse(await askModel(systemPrompt(passport, published), turns, { maxTokens: 4000, effort: "low" }));
+    const parsed = modelSchema.safeParse(await askModel(systemPrompt(passport, published), turns, { maxTokens: 4000, effort: "low", workspaceId }));
     if (parsed.success) {
       const ownerText = [...history.filter((m) => m.role === "owner").map((m) => m.text), message].join("\n");
       const { commands, notes } = screen(parsed.data.commands, message, ownerText, passport);

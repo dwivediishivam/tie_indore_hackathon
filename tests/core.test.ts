@@ -325,3 +325,44 @@ test("sales summary ignores test and cancelled orders", () => {
   const order = (method: "simulated" | "upi", status: "new" | "cancelled", paid: boolean) => ({ id: "a", at: "", items: [{ name: "Sev", qty: 2, price: 50 }], total: 100, method, status, paid });
   assert.deepEqual(salesSummary([order("upi", "new", true), order("simulated", "new", false), order("upi", "cancelled", true)]), { count: 1, requested: 100, received: 100, top: [["Sev", 2]] });
 });
+
+test("with WORKER_URL set, model calls go signed and masked to the Claude Code worker, only for listed workspaces", async () => {
+  const { createServer } = await import("node:http");
+  const { askModel, modelName } = await import("../src/lib/llm.ts");
+  const { verify } = await import("../src/lib/worker-auth.ts");
+  const secret = "s".repeat(32);
+  let seen: { valid: boolean; body: { system: string; turns: { content: string }[] } } | undefined;
+  const server = createServer((req, res) => {
+    let body = "";
+    req.on("data", (c) => (body += c)).on("end", () => {
+      seen = { valid: verify(body, req.headers, secret, Date.now() / 1000), body: JSON.parse(body) };
+      res.end(JSON.stringify({ text: 'Sure! {"reply":"ok","commands":[]}' }));
+    });
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  Object.assign(process.env, { WORKER_URL: `http://127.0.0.1:${(server.address() as { port: number }).port}/`, WORKER_SECRET: secret });
+  try {
+    assert.equal(modelName(), "claude-opus-5-5 via Claude Code");
+    assert.deepEqual(await askModel("sys", [{ role: "user", content: "UPI me@okaxis, call 9711878436" }]), { reply: "ok", commands: [] });
+    assert.equal(seen?.valid, true);
+    assert.equal(seen?.body.turns[0].content, "UPI [id], call [number]");
+    process.env.CLAUDE_CODE_WORKSPACES = "owner-1, owner-2";
+    seen = undefined;
+    assert.equal(modelName("visitor"), null);
+    assert.equal(await askModel("sys", [{ role: "user", content: "hi" }], { workspaceId: "visitor" }), null);
+    const last = () => seen;
+    assert.equal(last(), undefined);
+    assert.equal(modelName("owner-2"), "claude-opus-5-5 via Claude Code");
+    await askModel("sys", [{ role: "user", content: "hi" }], { workspaceId: "owner-2" });
+    assert.equal((last()?.body as { workspace?: string })?.workspace, "owner-2");
+    process.env.WORKER_SECRET = "w".repeat(32);
+    await askModel("sys", [{ role: "user", content: "hi" }], { workspaceId: "owner-2" });
+    assert.equal(last()?.valid, false);
+  } finally {
+    delete process.env.WORKER_URL;
+    delete process.env.WORKER_SECRET;
+    delete process.env.CLAUDE_CODE_WORKSPACES;
+    server.close();
+  }
+  assert.equal(modelName(), null);
+});

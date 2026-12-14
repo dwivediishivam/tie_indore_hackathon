@@ -1,8 +1,14 @@
 import { z } from "zod";
 import { findClaims } from "./claims.ts";
 import type { Passport } from "./schema.ts";
+import { sign } from "./worker-auth.ts";
 
-export const modelName = () => (process.env.LLM_API_KEY && process.env.LLM_MODEL ? process.env.LLM_MODEL : null);
+/** The model Claude Code runs on the laptop worker (worker/chat.ts). */
+export const CLAUDE_CODE_MODEL = "claude-opus-5-5";
+
+/** Claude Code on the team laptop for the workspaces it serves, otherwise any OpenAI-compatible API. */
+export const modelName = (workspaceId?: string) => (claudeCode(workspaceId) ? `${CLAUDE_CODE_MODEL} via Claude Code`
+  : process.env.LLM_API_KEY && process.env.LLM_MODEL ? process.env.LLM_MODEL : null);
 
 /** Phone numbers, licence numbers, tax IDs, UPI IDs and emails never need to leave the server. */
 export const redact = (text: string) => text
@@ -20,28 +26,14 @@ export function withinDailyBudget(today = new Date().toISOString().slice(0, 10))
 
 export interface Turn { role: "user" | "assistant"; content: string }
 
-/** One JSON reply from any OpenAI-compatible API, or null. */
-export async function askModel(system: string, turns: Turn[], { maxTokens = 900, effort = "none" } = {}): Promise<unknown> {
-  const { LLM_API_KEY, LLM_BASE_URL = "https://openrouter.ai/api/v1" } = process.env;
-  const model = modelName();
+/** One JSON reply, or null. Private numbers are masked before any text leaves the server. */
+export async function askModel(system: string, turns: Turn[], { maxTokens = 900, effort = "none", workspaceId = "" } = {}): Promise<unknown> {
+  const model = modelName(workspaceId);
   if (!model || !withinDailyBudget()) return null;
+  const masked = turns.map((t) => ({ ...t, content: redact(t.content) }));
   try {
-    const res = await fetch(`${LLM_BASE_URL}/chat/completions`, {
-      method: "POST",
-      signal: AbortSignal.timeout(40_000),
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${LLM_API_KEY}` },
-      body: JSON.stringify({
-        model,
-        max_completion_tokens: maxTokens,
-        response_format: { type: "json_object" },
-        // OpenAI only: control reasoning spend, and do not store the request.
-        ...(LLM_BASE_URL.includes("api.openai.com") ? { reasoning_effort: effort, store: false } : {}),
-        messages: [{ role: "system", content: system }, ...turns.map((t) => ({ ...t, content: redact(t.content) }))],
-      }),
-    });
-    if (!res.ok) { console.error(`Model request failed with status ${res.status}`); return null; }
-    const content: string = (await res.json()).choices?.[0]?.message?.content ?? "";
-    return JSON.parse(content.slice(content.indexOf("{"), content.lastIndexOf("}") + 1));
+    const content = claudeCode(workspaceId) ? await viaClaudeCode(system, masked, workspaceId) : await viaOpenAI(model, system, masked, maxTokens, effort);
+    return content === null ? null : JSON.parse(content.slice(content.indexOf("{"), content.lastIndexOf("}") + 1));
   } catch (error) {
     console.error("Model request failed:", error instanceof Error ? error.name : "unknown");
     return null;
@@ -51,14 +43,14 @@ export async function askModel(system: string, turns: Turn[], { maxTokens = 900,
 const draftSchema = z.object({ options: z.array(z.string().trim().min(1).max(400)).max(3) });
 
 /** Marketing or description wording. Drafts with unbacked claims, or prices not in the record, are dropped. */
-export async function draftCopy(kind: "tagline" | "description" | "caption" | "whatsapp" | "festival", passport: Passport, productId?: string) {
+export async function draftCopy(kind: "tagline" | "description" | "caption" | "whatsapp" | "festival", passport: Passport, productId?: string, workspaceId?: string) {
   const { name, city, kind: type, description } = passport.business;
   const products = passport.products.filter((p) => !productId || p.id === productId).slice(0, 12).map(({ name, price, unit }) => ({ name, price, unit }));
   const limit = { tagline: 80, description: 220, caption: 380, whatsapp: 380, festival: 380 }[kind];
   const ask = { tagline: "taglines", description: "product descriptions", caption: "Instagram captions with 3 hashtags", whatsapp: "friendly WhatsApp broadcast messages in Hinglish", festival: "festive-season greeting posts that invite orders" }[kind];
   const reply = draftSchema.safeParse(await askModel(
     `Write 3 short ${ask} for a small Indian business as JSON {"options":[...]}, each under ${limit} characters. Use only the facts given. Never mention health benefits, organic, purity, GI tags, natural dyes, certification, approvals, rankings, guarantees, history, years, discounts or prices that are not given.`,
-    [{ role: "user", content: JSON.stringify({ name, city, type, description, products }) }]));
+    [{ role: "user", content: JSON.stringify({ name, city, type, description, products }) }], { workspaceId }));
   if (!reply.success) return { options: [], blocked: 0 };
   const prices = new Set(products.map((p) => p.price));
   const safe = reply.data.options.filter((text) => text.length <= limit && !findClaims(text).length
@@ -66,4 +58,39 @@ export async function draftCopy(kind: "tagline" | "description" | "caption" | "w
     && !/%\s*off|\bdiscount\b|\bfree\b/i.test(text)
     && [...text.matchAll(/(?:₹|\brs\.?)\s*([\d,]+)/gi)].every((m) => prices.has(Number(m[1].replace(/,/g, "")))));
   return { options: safe, blocked: reply.data.options.length - safe.length };
+}
+
+/** CLAUDE_CODE_WORKSPACES limits Claude Code to the listed workspaces; unset, every workspace uses it. */
+function claudeCode(workspaceId?: string) {
+  const only = process.env.CLAUDE_CODE_WORKSPACES?.split(",").map((id) => id.trim()).filter(Boolean) ?? [];
+  return Boolean(process.env.WORKER_URL && process.env.WORKER_SECRET && (!only.length || (workspaceId && only.includes(workspaceId))));
+}
+
+async function viaClaudeCode(system: string, turns: Turn[], workspace: string): Promise<string | null> {
+  const body = JSON.stringify({ system, turns, workspace });
+  const res = await fetch(`${process.env.WORKER_URL!.replace(/\/+$/, "")}/chat`, {
+    method: "POST", body, signal: AbortSignal.timeout(50_000),
+    headers: { "content-type": "application/json", ...sign(body, process.env.WORKER_SECRET!, Date.now() / 1000) },
+  });
+  if (!res.ok) { console.error(`Claude Code worker failed with status ${res.status}`); return null; }
+  return ((await res.json()) as { text?: string }).text ?? null;
+}
+
+async function viaOpenAI(model: string, system: string, turns: Turn[], maxTokens: number, effort: string): Promise<string | null> {
+  const { LLM_API_KEY, LLM_BASE_URL = "https://openrouter.ai/api/v1" } = process.env;
+  const res = await fetch(`${LLM_BASE_URL}/chat/completions`, {
+    method: "POST",
+    signal: AbortSignal.timeout(40_000),
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${LLM_API_KEY}` },
+    body: JSON.stringify({
+      model,
+      max_completion_tokens: maxTokens,
+      response_format: { type: "json_object" },
+      // OpenAI only: control reasoning spend, and do not store the request.
+      ...(LLM_BASE_URL.includes("api.openai.com") ? { reasoning_effort: effort, store: false } : {}),
+      messages: [{ role: "system", content: system }, ...turns],
+    }),
+  });
+  if (!res.ok) { console.error(`Model request failed with status ${res.status}`); return null; }
+  return (await res.json()).choices?.[0]?.message?.content ?? "";
 }

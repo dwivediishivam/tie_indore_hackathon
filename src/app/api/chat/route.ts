@@ -36,7 +36,7 @@ export async function POST(request: Request) {
     // Think before saving, so a retried save never calls the model a second time.
     const before = await store().load(id);
     if (!before) throw new HttpError(404, "Workspace not found. Reload the page.");
-    const answer = await converse(message, draftPassport(before), before.chat, Boolean(before.published));
+    const answer = await converse(message, draftPassport(before), before.chat, Boolean(before.published), id);
 
     const ws = await store().mutate(id, (current) => {
       let { reply } = answer;
