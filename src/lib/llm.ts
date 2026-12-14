@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { findClaims } from "./claims.ts";
 import type { Passport } from "./schema.ts";
-import { sign } from "./worker-auth.ts";
+import { ownerWorkspaces, sign } from "./worker-auth.ts";
 
 /** The model Claude Code runs on the laptop worker (worker/chat.ts). */
 export const CLAUDE_CODE_MODEL = "claude-opus-5-5";
@@ -62,7 +62,7 @@ export async function draftCopy(kind: "tagline" | "description" | "caption" | "w
 
 /** CLAUDE_CODE_WORKSPACES limits Claude Code to the listed workspaces; unset, every workspace uses it. */
 function claudeCode(workspaceId?: string) {
-  const only = process.env.CLAUDE_CODE_WORKSPACES?.split(",").map((id) => id.trim()).filter(Boolean) ?? [];
+  const only = ownerWorkspaces();
   return Boolean(process.env.WORKER_URL && process.env.WORKER_SECRET && (!only.length || (workspaceId && only.includes(workspaceId))));
 }
 

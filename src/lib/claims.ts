@@ -23,6 +23,7 @@ export function textsOf(command: Command): string[] {
     ? (["name", "description", "tagline", "headline", "story", "announcement", "address", "hours", "deliveryArea"] as const).map((k) => command.fields[k])
     : command.type === "add_product" ? [command.name, command.description, command.category]
     : command.type === "set_description" ? [command.description]
+    : command.type === "set_name" ? [command.name]
     : command.type === "set_category" ? [command.category]
     : command.type === "set_faq" ? command.faq.flatMap((f) => [f.q, f.a]) : [];
   return values.filter((v): v is string => Boolean(v));

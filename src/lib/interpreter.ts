@@ -98,6 +98,29 @@ export function interpret(message: string, passport: Passport): Interpretation {
   if (/[?？]\s*$|^(kya|what|should|shall|is|are|how|when|why|क्या)(\s|$)|\b(kal|tomorrow|next week|later|badlenge|karenge)\b/i.test(raw))
     return { commands: [], reply: "That looks like a question or a later plan, so nothing has changed. Tell me what to change now, without a question mark." };
 
+  // Before parseAddProduct, which would read "<name> Amazon par daalo <barcode>" as a new product priced at the barcode.
+  const listing = LISTING.exec(raw);
+  if (listing) {
+    const code = /(?:^|\D)(\d[\d -]{6,20}\d)(?!\d)/.exec(raw);
+    const digits = code?.[1].replace(/\D/g, "") ?? "";
+    if (digits.length < 8 || digits.length > 14)
+      return { commands: [], reply: "Send the product's barcode (ISBN or EAN, 8 to 14 digits) with it, for example \"Amazon par daalo 9788173711466\". Nothing has changed." };
+    const rest = raw.replace(listing[0], " ").replace(code![1], " ").replace(/\b(barcode|isbn|ean)\b/gi, " ");
+    const target = referenced(rest, passport.products);
+    return target.length === 1
+      ? validated([{ type: "list_on_amazon", productId: target[0].id, barcode: digits }])
+      : { commands: [], reply: `${pick(target)} Then say "<product name> Amazon par daalo <barcode>". Nothing has changed.` };
+  }
+  const rename = /^(.*?)\s*\b(title|naam|name)\s+(?:badlo|badal do|badlein|change karo|change to|change(?!\s+kar))\b\s*[:=-]?\s*(.+)$/i.exec(raw);
+  // A bare "naam badlo: X" may mean the shop's name, so only "title" may leave the product unnamed.
+  if (rename && (rename[1].trim() || /^title$/i.test(rename[2])) && !/\b(business|shop|dukaan|dukan|company|brand|mera|meri|my|owner)\b/i.test(rename[1])) {
+    const target = referenced(rename[1], passport.products);
+    const name = rename[3].replace(/^["'“‘]+|["'”’.!]+$/g, "").trim();
+    return target.length === 1
+      ? validated([{ type: "set_name", productId: target[0].id, name }])
+      : { commands: [], reply: `${pick(target)} For example "Ratlami Sev ka naam badlo: Ratlami Sev Special". Nothing has changed.` };
+  }
+
   const add = parseAddProduct(raw);
   if (add) return validated([add]);
 
@@ -129,19 +152,25 @@ export function interpret(message: string, passport: Passport): Interpretation {
   const stockOut = /\b(out of stock|sold out|khatam|stock nahi|abhi .*nahi hai)\b|खत्म|ख़त्म/.test(m);
   const stockIn = !stockOut && /\b(in stock|back in stock|available|stock aa gaya)\b/.test(m);
   const remove = /\b(remove|delete|hata do|hatao|nikal do)\b|हटा/.test(m);
-  if (priceIntent || stockOut || stockIn || remove) {
+  const count = /\bstock\s*(?:is|hai|ko|:|=)?\s*(\d[\d,]*)\b/i.exec(raw) ?? /\b(\d[\d,]*)\s*(?:pcs|pieces?|units?|nag)?\s*(?:in\s+)?stock\b/i.exec(raw);
+  if (priceIntent || stockOut || stockIn || remove || count) {
     if (/\b(don['’]?t|do not|never|mat)\b/i.test(raw) || /(^|\s)(मत|नहीं बदल)/.test(raw))
       return { commands: [], reply: "That sounds like something you don't want changed, so nothing has changed." };
-    if (!named.length) return { commands: [], reply: "I couldn't tell which product you mean. Please use its name from your catalogue." };
-    if (named.length > 1) return { commands: [], reply: `Which one: ${named.map((p) => p.name).join(" or ")}? Nothing has changed.` };
-    const productId = named[0].id;
+    const targets = count ? referenced(raw.replace(count[0], " "), passport.products) : named;
+    if (!targets.length) return { commands: [], reply: "I couldn't tell which product you mean. Please use its name from your catalogue." };
+    if (targets.length > 1) return { commands: [], reply: `Which one: ${targets.map((p) => p.name).join(" or ")}? Nothing has changed.` };
+    const productId = targets[0].id;
     if (priceIntent) {
       // Ignore pack sizes ("500g") so they are never read as the new price.
       const numbers = [...raw.replace(new RegExp(UNIT, "gi"), " ").matchAll(/[\d,]*\d(?:\.\d{1,2})?/g)].map((x) => toNumber(x[0]));
-      if (numbers.length !== 1) return { commands: [], reply: `Tell me one new price for ${named[0].name}, for example "price 120".` };
+      if (numbers.length !== 1) return { commands: [], reply: `Tell me one new price for ${targets[0].name}, for example "price 120".` };
       if (/\b(badha|badhao|kam|ghata|increase|decrease|reduce|raise|discount|percent)\b|%/i.test(raw) && !/\b(to|se\b.*\bkar)\b/i.test(raw))
         return { commands: [], reply: "Please give the final price, not the amount to add or subtract." };
       return validated([{ type: "set_price", productId, price: numbers[0] }]);
+    }
+    if (count) {
+      const quantity = toNumber(count[1]);
+      return validated([{ type: "set_stock", productId, inStock: quantity > 0, quantity }]);
     }
     if (remove) return { commands: [{ type: "remove_product", productId }] };
     return { commands: [{ type: "set_stock", productId, inStock: stockIn }] };
@@ -151,6 +180,28 @@ export function interpret(message: string, passport: Passport): Interpretation {
   if (Object.keys(fields).length) return validated([{ type: "set_business", fields }]);
   return { commands: [] };
 }
+
+/** "Mera Amazon store jodo" and close variants: a read-only catalogue import, never a listing of one product. */
+export function isAmazonImportIntent(text: string): boolean {
+  // Punctuation is kept, so "on Amazon, link my Instagram" never ties the verb to Amazon.
+  const m = text.toLowerCase().replace(/\s+/g, " ");
+  return (/\bamazon(?: (?:store|account|seller central|seller|se(?: (?:products?|listings?|saman|maal))?))? (?:ko )?(?:jodo|jod do|joddo|connect|link|import|sync)\b/.test(m)
+    || /\b(?:connect|link|import|sync) (?:my |mera )?amazon\b/.test(m)) && !/\d{8}/.test(m);
+}
+
+const LISTING = /\b(?:amazon\s+(?:par|pe|per|on)\s+(?:daalo|dalo|daal do|dal do|daliye|list karo|lagao|bhejo)|list (?:it )?on amazon)\b/i;
+// Words that never name a product, so "stock 450 karo" in a one-product shop is unambiguous.
+const FILLER = /\b(ka|ki|ke|ko|ab|abhi|karo|kar|do|kardo|hai|please|set|update|change|the|to|is|of|product|item|iska|iski|iske|isko)\b/g;
+
+/** The products a message refers to. A shop with one product needs no name when the message names nothing else. */
+function referenced(text: string, products: Product[]): Product[] {
+  const named = matchProducts(text, products);
+  if (named.length || products.length !== 1) return named;
+  return /\p{L}/u.test(norm(text).replace(FILLER, " ")) ? [] : products;
+}
+
+const pick = (found: Product[]) =>
+  found.length ? `Which one: ${found.map((p) => p.name).join(" or ")}?` : "I couldn't tell which product you mean. Please use its name from your catalogue.";
 
 function validated(commands: unknown[]): Interpretation {
   const result = commandSchema.array().safeParse(commands);

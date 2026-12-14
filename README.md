@@ -59,10 +59,11 @@ Or start from nothing: `Meri Maheshwar mein handloom ki dukaan hai, naam Narmada
 | Price list, counter QR card, business profile (print or PDF) | Live; self-declared, not official forms |
 | Compliance checklist with sources (reviewed 30 Nov 2026) | Guidance only |
 | Signed public record, tamper check, hash-linked change log | Live |
-| 40 connections (marketplaces, marketing, payments, delivery, government, finance, accounting) | **Sandbox placeholders: nothing is sent.** Readiness, official links and some export files are real |
+| Amazon Seller Central from the chat: "Mera Amazon store jodo" imports the listings; approved price, stock, title and description changes, and "<product> Amazon par daalo <barcode>", run in a Chrome on the team laptop. Only the demo SKU, never above its MRP; the chat shows the result and a screenshot | Tested end to end with the fake connector. **Not yet run against the real account from the web** |
+| 39 other connections (marketplaces, marketing, payments, delivery, government, finance, accounting) | **Sandbox placeholders: nothing is sent.** Readiness, official links and some export files are real |
 | Marketplace product CSV and ONDC-style catalogue | Export files; not validated against any partner's schema |
 | Voice input | Uses the browser's speech service; **not tested** |
-| ONDC, marketplace, bank, courier, gateway or government APIs | Not built |
+| ONDC, marketplace (including Amazon's own API), bank, courier, gateway or government APIs | Not built |
 | Neon Postgres storage option | Code present, **not tested** |
 
 ## Architecture
@@ -132,10 +133,12 @@ node --env-file=.env.local scripts/ai-safety.mjs          # uses the model
 
 Without keys, the demo shop, forms, simple chat commands, uploads, website, posters and orders still work. For AI, copy `.env.example` to `.env.local` and set `LLM_API_KEY`.
 
-**Claude Code for chat and writing:** on the team laptop, put `WORKER_SECRET` (`openssl rand -hex 32`) and one credential in `worker/.env`, then run `npm run chat-worker`. Claude Code runs with no tools, none of the laptop's settings, sign-ins, MCP servers or plugins, and saves no sessions. When the worker is off, the chat falls back to the built-in rules.
+**Claude Code for chat and writing:** on the team laptop, put `WORKER_SECRET` (`openssl rand -hex 32`) and one credential in `worker/.env`, then run `npm run worker`. Claude Code runs with no tools, none of the laptop's settings, sign-ins, MCP servers or plugins, and saves no sessions. When the worker is off, the chat falls back to the built-in rules.
 
 - **Claude plan (Pro or Max), personal use:** run `claude setup-token` and put the token in `worker/.env` as `CLAUDE_CODE_OAUTH_TOKEN`. On the same laptop, set `WORKER_URL=http://127.0.0.1:8787` and the same `WORKER_SECRET` in `.env.local`. For the deployed site, expose the worker with `tailscale funnel --bg --set-path /claude-worker http://127.0.0.1:8787`, and on Vercel set `WORKER_URL` to that address, the same `WORKER_SECRET`, and `CLAUDE_CODE_WORKSPACES` to your own workspace ID (your recovery key up to the dot). Put the same `CLAUDE_CODE_WORKSPACES` in `worker/.env`. Anthropic does not allow a plan to serve other people, so every other workspace gets the built-in rules, and the worker refuses any other workspace that reaches it through a tunnel.
 - **Anthropic API key, for everyone:** put `ANTHROPIC_API_KEY` (Claude Console) in `worker/.env` instead, expose the worker the same way, and leave `CLAUDE_CODE_WORKSPACES` unset.
+
+**Amazon Seller Central (same worker):** start the agent Chrome with `"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --remote-debugging-port=9222 --user-data-dir=$HOME/.agent-chrome` and sign in to Seller Central India there yourself. In `worker/.env` set `CONNECTOR=amazon`, `SETU_URL` (the website's address), `AMAZON_DEMO_SKU`, `AMAZON_DEMO_MRP` and `CLAUDE_CODE_WORKSPACES`; set the same `AMAZON_DEMO_SKU` and `AMAZON_DEMO_MRP` on the website. Claude drives that Chrome through Playwright MCP (`.mcp.json`) with the `amazon-seller-central` skill, touches only the demo SKU, never prices above its MRP, and stops to ask in the chat on a sign-in, OTP or CAPTCHA. Only workspaces in `CLAUDE_CODE_WORKSPACES` can start Amazon jobs. `CONNECTOR=fake` runs the same loop without a browser.
 
 **Deploy (Vercel):** set `SESSION_SECRET` and `SIGNING_PRIVATE_KEY` (`node scripts/gen-key.mjs`), storage (the five `SETU_S3_*` values, or `DATABASE_URL`) and the `LLM_*` values (still needed for studio photos and cover pictures). Object storage must support conditional writes and keep the bucket private. Set a spending limit with the model provider.
 

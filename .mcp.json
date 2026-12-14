@@ -1,0 +1,1 @@
+{"mcpServers":{"playwright":{"command":"npx","args":["@playwright/mcp@0.0.87","--cdp-endpoint","http://localhost:9222"]}}}

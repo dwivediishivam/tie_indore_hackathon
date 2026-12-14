@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Buta } from "@/components/motifs";
 import type { WorkspaceView } from "@/lib/server/view";
+import { jobActive } from "./Jobs";
 import { ProposalCard } from "./Proposal";
 import type { PanelProps, ScreenId } from "./shared";
 import { Build } from "./screens/Build";
@@ -28,8 +29,10 @@ export default function App() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [sending, setSending] = useState("");
+  const calls = useRef(0);
 
   const call = useCallback(async (url: string, payload?: unknown) => {
+    calls.current++;
     setBusy(true);
     setError("");
     try {
@@ -64,6 +67,19 @@ export default function App() {
     if (NAV.some(([id]) => id === wanted)) setScreen(wanted);
     void call("/api/workspace");
   }, [call]);
+
+  const working = Boolean(data?.jobs.some(jobActive));
+  // Quiet refresh while the laptop works: no busy flag, and a reply that lands after an owner action started is stale.
+  useEffect(() => {
+    if (!working || busy) return;
+    const timer = setInterval(async () => {
+      const mark = calls.current;
+      const res = await fetch("/api/workspace", { cache: "no-store" }).catch(() => null);
+      const json = res?.ok ? await res.json().catch(() => null) : null;
+      if (json && calls.current === mark) setData(json);
+    }, 2000);
+    return () => clearInterval(timer);
+  }, [working, busy]);
 
   if (!data) return (
     <main className="grid min-h-screen place-items-center p-6 text-center">

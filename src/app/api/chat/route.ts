@@ -1,6 +1,9 @@
+import { after } from "next/server";
 import { z } from "zod";
 import { ActionError, draftPassport, proposeMore } from "@/lib/actions";
-import { converse } from "@/lib/agent";
+import { converse, type AgentReply } from "@/lib/agent";
+import { isAmazonImportIntent } from "@/lib/interpreter";
+import { answerJob, dispatchJobs, importReply, startImport, waitingJob } from "@/lib/jobs";
 import type { ChatMessage, Command, Proposal, Workspace } from "@/lib/schema";
 import { body, handle, HttpError, rateLimit, requireOwner } from "@/lib/server/http";
 import { store } from "@/lib/server/store";
@@ -36,7 +39,13 @@ export async function POST(request: Request) {
     // Think before saving, so a retried save never calls the model a second time.
     const before = await store().load(id);
     if (!before) throw new HttpError(404, "Workspace not found. Reload the page.");
-    const answer = await converse(message, draftPassport(before), before.chat, Boolean(before.published), id);
+    // A reply to a waiting Amazon job goes to the laptop; "Mera Amazon store jodo" starts a read-only import.
+    const waiting = waitingJob(before);
+    const answer = waiting && await answerJob(id, waiting, message) ? plain("Thik hai, Amazon ka kaam aage badh raha hai.")
+      : isAmazonImportIntent(message) ? plain(importReply(await startImport(id)))
+      : await converse(message, draftPassport(before), before.chat, Boolean(before.published), id);
+    // Jobs left queued while the laptop was offline go again with any message.
+    if (before.jobs?.some((j) => j.status === "queued")) after(() => dispatchJobs(id, []));
 
     const ws = await store().mutate(id, (current) => {
       let { reply } = answer;
@@ -58,3 +67,5 @@ export async function POST(request: Request) {
     return view(ws, new URL(request.url).origin);
   });
 }
+
+const plain = (reply: string): AgentReply => ({ reply, commands: [], suggestions: [], usedModel: false });

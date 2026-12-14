@@ -16,6 +16,9 @@ export function view(ws: Workspace, origin: string) {
   const absolute = (path?: string) => (path ? origin + path : undefined);
   return {
     ...rest,
+    /** Newest first. Job input stays on the server; the app polls this every 2 s, so only recent steps ride along. */
+    jobs: [...(ws.jobs ?? [])].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      .map(({ id, kind, productId, status, steps, result, createdAt }) => ({ id, kind, productId, status, steps: steps.slice(-5), result, createdAt })),
     storeUrl,
     draft,
     /** What the website would look like if the waiting changes were applied. */

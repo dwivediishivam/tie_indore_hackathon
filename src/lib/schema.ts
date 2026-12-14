@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { Job } from "./jobs-types.ts";
 
 const text = (max: number) => z.string().trim().min(1).max(max);
 
@@ -47,6 +48,9 @@ export const businessSchema = z.object({
 }).partial();
 
 export const price = z.number().positive().max(1_000_000);
+export const quantity = z.number().int().min(0).max(9_999);
+/** An ISBN or EAN. */
+export const barcode = z.string().trim().regex(/^\d{8,14}$/, "A barcode has 8 to 14 digits.");
 
 export const productSchema = z.object({
   id: z.string(),
@@ -54,6 +58,7 @@ export const productSchema = z.object({
   price,
   unit: text(30),
   inStock: z.boolean(),
+  quantity: quantity.optional(),
   description: text(300).optional(),
   category: text(40).optional(),
   /** The picture shown first. */
@@ -68,9 +73,11 @@ export const faqSchema = z.array(z.strictObject({ q: text(140), a: text(400) }))
 /** The only writes the system understands. Anything else, from any source, is rejected. */
 export const commandSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("set_business"), fields: businessSchema.strict() }),
-  z.strictObject({ type: z.literal("add_product"), id: z.uuid().optional(), name: text(60), price, unit: text(30), description: text(300).optional(), category: text(40).optional() }),
+  z.strictObject({ type: z.literal("add_product"), id: z.uuid().optional(), name: text(60), price, unit: text(30), quantity: quantity.optional(), description: text(300).optional(), category: text(40).optional() }),
   z.strictObject({ type: z.literal("set_price"), productId: z.string(), price }),
-  z.strictObject({ type: z.literal("set_stock"), productId: z.string(), inStock: z.boolean() }),
+  z.strictObject({ type: z.literal("set_name"), productId: z.string(), name: text(60) }),
+  /** When quantity is given, it decides inStock. */
+  z.strictObject({ type: z.literal("set_stock"), productId: z.string(), inStock: z.boolean(), quantity: quantity.optional() }),
   z.strictObject({ type: z.literal("set_description"), productId: z.string(), description: text(300) }),
   z.strictObject({ type: z.literal("set_category"), productId: z.string(), category: text(40) }),
   z.strictObject({ type: z.literal("remove_product"), productId: z.string() }),
@@ -79,6 +86,8 @@ export const commandSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("set_gallery"), gallery: mediaPath.array().max(6), ai: z.boolean().optional() }),
   z.strictObject({ type: z.literal("set_faq"), faq: faqSchema }),
   z.strictObject({ type: z.literal("publish") }),
+  /** Changes nothing in the passport; it only plans an Amazon add_product job. */
+  z.strictObject({ type: z.literal("list_on_amazon"), productId: z.string(), barcode }),
 ]);
 
 export type Business = z.infer<typeof businessSchema>;
@@ -178,10 +187,15 @@ export interface Workspace {
   media: string[];
   /** Connectors switched to sandbox mode. No data leaves the platform. */
   sandbox: Record<string, string>;
+  /** Last 50 connector jobs. */
+  jobs: Job[];
+  /** productId, then connector id, then external id. Outside the passport so approve() stays its only writer. */
+  channelLinks: Record<string, Record<string, string>>;
 }
 
 export const emptyWorkspace = (id: string, slug: string): Workspace => ({
   id, slug, version: 0,
   passport: { business: {}, products: [] },
   pending: null, published: null, ledger: [], orders: [], chat: [], progress: {}, media: [], sandbox: {},
+  jobs: [], channelLinks: {},
 });

@@ -20,6 +20,7 @@ const FIELD_LABELS: Record<string, string> = {
 const KIND_NAMES: Record<string, string> = { handicraft_textile: "Handicraft or textiles", food_manufacturer: "Food products", other_goods: "Other goods" };
 const show = (v: unknown, key?: string) => (v === undefined ? "not set" : typeof v === "boolean" ? (v ? "yes" : "no") : key === "kind" ? KIND_NAMES[String(v)] : String(v));
 const rupees = (n: number) => `₹${n.toLocaleString("en-IN")}`;
+const stockOf = (p: { inStock: boolean; quantity?: number }) => (p.quantity ? `${p.quantity} in stock` : p.inStock ? "in stock" : "out of stock");
 
 function productOf(passport: Passport, id: string) {
   const product = passport.products.find((p) => p.id === id);
@@ -48,11 +49,13 @@ export function apply(passport: Passport, commands: Command[]): { passport: Pass
         if (next.products.length >= 30) throw new ActionError("This version supports up to 30 products.");
         if (next.products.some((p) => p.name.toLowerCase() === c.name.toLowerCase()))
           throw new ActionError(`"${c.name}" is already in the catalogue. Change its price instead.`);
-        next.products.push({
-          id: c.id ?? randomUUID(), name: c.name, price: c.price, unit: c.unit, inStock: true,
+        const product = {
+          id: c.id ?? randomUUID(), name: c.name, price: c.price, unit: c.unit, inStock: c.quantity === undefined || c.quantity > 0,
+          ...(c.quantity !== undefined ? { quantity: c.quantity } : {}),
           ...(c.description ? { description: c.description } : {}), ...(c.category ? { category: c.category } : {}),
-        });
-        changes.push({ label: `New product: ${c.name}`, before: "not listed", after: `${rupees(c.price)} / ${c.unit}` });
+        };
+        next.products.push(product);
+        changes.push({ label: `New product: ${c.name}`, before: "not listed", after: `${rupees(c.price)} / ${c.unit}${c.quantity === undefined ? "" : `, ${stockOf(product)}`}` });
         break;
       }
       case "set_price": {
@@ -62,11 +65,24 @@ export function apply(passport: Passport, commands: Command[]): { passport: Pass
         p.price = c.price;
         break;
       }
+      case "set_name": {
+        const p = productOf(next, c.productId);
+        if (p.name === c.name) break;
+        if (next.products.some((x) => x.id !== p.id && x.name.toLowerCase() === c.name.toLowerCase()))
+          throw new ActionError(`"${c.name}" is already in the catalogue.`);
+        changes.push({ label: `Name of ${p.name}`, before: p.name, after: c.name });
+        p.name = c.name;
+        break;
+      }
       case "set_stock": {
         const p = productOf(next, c.productId);
-        if (p.inStock === c.inStock) break;
-        changes.push({ label: `Stock of ${p.name}`, before: p.inStock ? "in stock" : "out of stock", after: c.inStock ? "in stock" : "out of stock" });
-        p.inStock = c.inStock;
+        const inStock = c.quantity === undefined ? c.inStock : c.quantity > 0;
+        if (p.inStock === inStock && (c.quantity === undefined || p.quantity === c.quantity)) break;
+        const before = stockOf(p);
+        p.inStock = inStock;
+        // Without a count, an old one would contradict the new state.
+        if (c.quantity === undefined) delete p.quantity; else p.quantity = c.quantity;
+        changes.push({ label: `Stock of ${p.name}`, before, after: stockOf(p) });
         break;
       }
       case "set_description":
@@ -114,6 +130,11 @@ export function apply(passport: Passport, commands: Command[]): { passport: Pass
       case "publish":
         publish = true;
         break;
+      case "list_on_amazon": {
+        const p = productOf(next, c.productId);
+        changes.push({ label: "Amazon", before: "not listed", after: `add ${p.name} (barcode ${c.barcode})` });
+        break;
+      }
     }
   }
   if (publish) {

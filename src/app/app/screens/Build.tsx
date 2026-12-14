@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { Buta } from "@/components/motifs";
+import { Jobs } from "../Jobs";
 import { PhotoStudio, UploadButton } from "../PhotoStudio";
 import { ProposalCard } from "../Proposal";
 import { post, type PanelProps, type ScreenId } from "../shared";
@@ -94,7 +95,13 @@ export function Build(props: PanelProps & { error: string; sending: string }) {
                 {STARTERS.map((s) => <button key={s} className="block w-full rounded-2xl border border-neutral-200 bg-white px-3 py-2 text-left text-sm hover:border-brand" onClick={() => send(s)}>{s}</button>)}
               </div>
             )}
-            {data.chat.map((m, i) => <Bubble key={i} mine={m.role === "owner"}>{m.text}</Bubble>)}
+            {data.chat.map((m, i) => (
+              <Fragment key={i}>
+                <Bubble mine={m.role === "owner"}>{m.text}</Bubble>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {m.images?.map((src) => <a key={src} href={src} target="_blank" rel="noreferrer" className="block w-fit max-w-[88%]"><img src={src} alt={m.text} className="max-h-72 rounded-2xl border border-neutral-200 shadow-sm" /></a>)}
+              </Fragment>
+            ))}
             {sending && <><Bubble mine>{sending}</Bubble><div className="flex w-fit gap-1 rounded-2xl bg-white px-4 py-3 shadow-sm" role="status" aria-label="Setu is typing">{[0, 1, 2].map((i) => <span key={i} className="size-2 animate-bounce rounded-full bg-neutral-400" style={{ animationDelay: `${i * 0.15}s` }} />)}</div></>}
             {!sending && last?.role === "setu" && (last.action || last.suggestions) && (
               <div className="flex flex-wrap gap-2">
@@ -106,6 +113,7 @@ export function Build(props: PanelProps & { error: string; sending: string }) {
                 {last.suggestions?.map((s) => <button key={s} className="rounded-full border border-neutral-300 bg-white px-3 py-1.5 text-xs hover:border-brand" disabled={busy} onClick={() => send(s)}>{s}</button>)}
               </div>
             )}
+            <Jobs data={data} />
             {tray.map((raw) => <PhotoStudio key={raw} data={data} busy={busy} propose={propose} raw={raw} onDone={() => setTray((t) => t.filter((x) => x !== raw))} />)}
             <div ref={end} />
           </div>

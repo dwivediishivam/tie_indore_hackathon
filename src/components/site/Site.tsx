@@ -8,6 +8,10 @@ import { Bag } from "./Bag";
 import { Compare } from "../Compare";
 
 const money = (n: number) => `₹${n.toLocaleString("en-IN")}`;
+/** A count of 0 is sold out even if an older record still says inStock. */
+const available = (p: Product) => p.inStock && p.quantity !== 0;
+const outLabel = (p: Product) => (p.quantity === 0 ? "Sold out" : "Out of stock");
+const stockLine = (p: Product) => (p.quantity === undefined ? null : p.quantity <= 10 ? `Only ${p.quantity} left` : `${p.quantity} in stock`);
 
 /* eslint-disable @next/next/no-img-element */
 function Picture({ product, color, className = "" }: { product: Product; color: string; className?: string }) {
@@ -48,7 +52,7 @@ export function Site({ record, preview = false }: { record: PublicRecord; previe
     return () => removeEventListener("keydown", onKey);
   }, [open, bagOpen]);
 
-  const change = (id: string, by: number) => setQty((q) => ({ ...q, [id]: Math.max(0, Math.min(20, (q[id] ?? 0) + by)) }));
+  const change = (id: string, by: number) => setQty((q) => ({ ...q, [id]: Math.max(0, Math.min(20, record.products.find((p) => p.id === id)?.quantity ?? 20, (q[id] ?? 0) + by)) }));
   const add = (id: string) => { change(id, 1); setOpen(null); setBagOpen(true); };
 
   const cta = (
@@ -128,11 +132,12 @@ export function Site({ record, preview = false }: { record: PublicRecord; previe
               <button className="relative overflow-hidden rounded-2xl bg-white" onClick={() => { setOpen(p.id); }} aria-label={`View ${p.name}`}>
                 <Picture product={p} color={t.main} className="transition duration-500 group-hover:scale-[1.04]" />
                 {p.aiPhoto && <span className="absolute left-2 top-2 rounded-full bg-white/85 px-2 py-0.5 text-[10px] font-semibold">AI-styled photo</span>}
-                {!p.inStock && <span className="absolute inset-x-0 bottom-0 bg-black/70 py-1 text-xs font-semibold text-white">Out of stock</span>}
+                {!available(p) && <span className="absolute inset-x-0 bottom-0 bg-black/70 py-1 text-xs font-semibold text-white">{outLabel(p)}</span>}
               </button>
               <h3 className="mt-3 text-sm font-semibold sm:text-base">{p.name}</h3>
               <p className="text-sm text-black/60"><span className="text-base font-bold text-ink sm:text-lg">{money(p.price)}</span> / {p.unit}</p>
-              <button className="mt-2 rounded-full border-2 px-4 py-2 text-sm font-semibold disabled:opacity-40" style={{ borderColor: t.main, color: t.main }} disabled={!p.inStock} onClick={() => add(p.id)} aria-label={`Add ${p.name} to bag`}>Add to bag</button>
+              {available(p) && stockLine(p) && <p className="text-xs font-semibold" style={{ color: t.accent }}>{stockLine(p)}</p>}
+              <button className="mt-2 rounded-full border-2 px-4 py-2 text-sm font-semibold disabled:opacity-40" style={{ borderColor: t.main, color: t.main }} disabled={!available(p)} onClick={() => add(p.id)} aria-label={`Add ${p.name} to bag`}>Add to bag</button>
             </li>
           ))}
         </ul>
@@ -225,9 +230,10 @@ export function Site({ record, preview = false }: { record: PublicRecord; previe
               {product.category && <p className="mt-2 text-xs font-bold uppercase tracking-widest" style={{ color: t.accent }}>{product.category}</p>}
               <h3 className="mt-1 font-display text-2xl font-semibold">{product.name}</h3>
               <p className="mt-2"><span className="text-2xl font-bold">{money(product.price)}</span> <span className="text-muted">/ {product.unit}</span></p>
+              {available(product) && stockLine(product) && <p className="mt-1 text-sm font-semibold" style={{ color: t.accent }}>{stockLine(product)}</p>}
               {product.description && <p className="mt-3 text-sm leading-relaxed text-black/70">{product.description}</p>}
               <div className="mt-auto space-y-2 pt-6">
-                <button className="w-full rounded-full py-3 text-sm font-semibold text-white disabled:opacity-40" style={{ background: t.main }} disabled={!product.inStock} onClick={() => add(product.id)}>{product.inStock ? "Add to bag" : "Out of stock"}</button>
+                <button className="w-full rounded-full py-3 text-sm font-semibold text-white disabled:opacity-40" style={{ background: t.main }} disabled={!available(product)} onClick={() => add(product.id)}>{available(product) ? "Add to bag" : outLabel(product)}</button>
                 {b.whatsapp && <a className="block w-full rounded-full border py-3 text-center text-sm font-semibold" target="_blank" rel="noreferrer" href={`https://wa.me/91${b.whatsapp}?text=${encodeURIComponent(`Hello ${b.name}, I have a question about ${product.name} (${money(product.price)}).`)}`}>Ask on WhatsApp</a>}
               </div>
             </div>

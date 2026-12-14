@@ -118,7 +118,7 @@ export function screen(raw: unknown[], message: string, ownerText: string, passp
   return { commands, notes: [...new Set(notes)] };
 }
 
-const SIMPLE = ["set_price", "set_stock", "remove_product", "publish"];
+const SIMPLE = ["set_price", "set_stock", "set_name", "list_on_amazon", "remove_product", "publish"];
 const NOTHING_PREPARED = "I have not prepared any change yet.";
 const SAFE_REPLY = "I have prepared that change. Check the preview and apply it if it looks right.";
 

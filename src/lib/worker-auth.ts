@@ -20,6 +20,10 @@ export function verify(body: string, headers: HeaderBag, secret: string, nowSec:
   return timingSafeEqual(Buffer.from(sig, "hex"), Buffer.from(mac(secret, ts, body), "hex"));
 }
 
+/** The owner's own workspaces (CLAUDE_CODE_WORKSPACES): only they reach the laptop's Claude plan and the real Amazon account. */
+export const ownerWorkspaces = (env: Record<string, string | undefined> = process.env) =>
+  env.CLAUDE_CODE_WORKSPACES?.split(",").map((id) => id.trim()).filter(Boolean) ?? [];
+
 const mac = (secret: string, ts: string, body: string) => createHmac("sha256", secret).update(`${ts}.${body}`).digest("hex");
 
 function read(headers: HeaderBag, name: string): string | null {
