@@ -222,7 +222,8 @@ export async function converse(message: string, passport: Passport, history: Cha
   const captured = Object.fromEntries(Object.entries(fromOwner).filter(([k, v]) => (PROTECTED as readonly string[]).includes(k) && commandSchema.safeParse({ type: "set_business", fields: { [k]: v } }).success));
   const capturedCommands: Command[] = Object.keys(captured).length ? [{ type: "set_business", fields: captured }] : [];
 
-  if (modelName(workspaceId)) {
+  const model = modelName(workspaceId);
+  if (model) {
     const turns: Turn[] = history.slice(-12).map((m) => ({ role: m.role === "owner" ? "user" : "assistant", content: m.text }));
     turns.push({ role: "user", content: message });
     const parsed = modelSchema.safeParse(await askModel(systemPrompt(passport, published, context), turns, { maxTokens: 8000, effort: "low", workspaceId, photos: photos.map(({ mediaType, data }) => ({ mediaType, data })) }));
@@ -255,6 +256,8 @@ export async function converse(message: string, passport: Passport, history: Cha
       : { reply: "Every product already has a photo. Tell me which product each new photo is for.", commands: [], suggestions: [], usedModel: false };
   }
   if (rules.commands.length) return { reply: SAFE_REPLY, commands: rules.commands, suggestions: [], usedModel: false };
+  // A model is set up but did not answer: say so, rather than blame the owner's wording.
+  if (model && !rules.reply) return { reply: "I could not reach the AI just now, so nothing has changed. Please send that again in a moment.", commands: capturedCommands, suggestions: [], usedModel: false };
   return {
     reply: rules.reply ?? "I did not understand that, so nothing has changed. Try: \"Add Bagh print dupatta 850 rupees per piece\", \"dupatta price 900\", \"theme indigo\" or \"publish\".",
     commands: capturedCommands, suggestions: [], usedModel: false,

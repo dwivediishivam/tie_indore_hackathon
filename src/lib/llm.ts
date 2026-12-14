@@ -33,12 +33,18 @@ export async function askModel(system: string, turns: Turn[], { maxTokens = 900,
   const model = modelName(workspaceId);
   if (!model || !withinDailyBudget()) return null;
   const masked = turns.map((t) => ({ ...t, content: redact(t.content) }));
+  const parse = (content: string | null) => (content === null ? null : JSON.parse(content.slice(content.indexOf("{"), content.lastIndexOf("}") + 1)));
   try {
     // Only the Claude Code worker is sent the photos themselves; other models see the list of attached paths in the prompt.
-    const content = claudeCode(workspaceId) ? await viaClaudeCode(system, masked, workspaceId, photos) : await viaOpenAI(model, system, masked, maxTokens, effort);
-    return content === null ? null : JSON.parse(content.slice(content.indexOf("{"), content.lastIndexOf("}") + 1));
+    if (!claudeCode(workspaceId)) return parse(await viaOpenAI(model, system, masked, maxTokens, effort));
+    const started = Date.now();
+    const reply = await viaClaudeCode(system, masked, workspaceId, photos).catch((error) => { console.error(`Claude Code request failed after ${Date.now() - started} ms:`, errorName(error)); return null; });
+    if (reply !== null) return parse(reply);
+    // The laptop is unreachable or busy: answer with the hosted model rather than not at all.
+    const fallback = process.env.LLM_API_KEY && process.env.LLM_MODEL;
+    return fallback ? parse(await viaOpenAI(fallback, system, masked, maxTokens, effort)) : null;
   } catch (error) {
-    console.error("Model request failed:", error instanceof Error ? error.name : "unknown");
+    console.error("Model request failed:", errorName(error));
     return null;
   }
 }
@@ -92,9 +98,16 @@ function claudeCode(workspaceId?: string) {
 
 async function viaClaudeCode(system: string, turns: Turn[], workspace: string, photos: Photo[], long = false): Promise<string | null> {
   const body = JSON.stringify({ system, turns, workspace, photos, long });
-  const res = await fetch(`${process.env.WORKER_URL!.replace(/\/+$/, "")}/chat`, {
+  const send = () => fetch(`${process.env.WORKER_URL!.replace(/\/+$/, "")}/chat`, {
     method: "POST", body, signal: AbortSignal.timeout(long ? 260_000 : 50_000),
+    // Signed afresh on each try, since the signature carries the time.
     headers: { "content-type": "application/json", ...sign(body, process.env.WORKER_SECRET!, Date.now() / 1000) },
+  });
+  // A dropped connection through the tunnel (TypeError) is tried once more; a slow or refused answer is not.
+  const res = await send().catch(async (error) => {
+    if (!(error instanceof TypeError)) throw error;
+    await new Promise((resolve) => setTimeout(resolve, 800));
+    return send();
   });
   if (!res.ok) { console.error(`Claude Code worker failed with status ${res.status}`); return null; }
   return ((await res.json()) as { text?: string }).text ?? null;
@@ -117,4 +130,11 @@ async function viaOpenAI(model: string, system: string, turns: Turn[], maxTokens
   });
   if (!res.ok) { console.error(`Model request failed with status ${res.status}`); return null; }
   return (await res.json()).choices?.[0]?.message?.content ?? "";
+}
+
+/** The error's name and network cause only: messages can echo request headers, which carry keys. */
+function errorName(error: unknown): string {
+  if (!(error instanceof Error)) return "unknown";
+  const cause = (error.cause as { code?: string } | undefined)?.code;
+  return cause ? `${error.name} (${cause})` : error.name;
 }

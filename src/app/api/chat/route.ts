@@ -80,6 +80,8 @@ export async function POST(request: Request) {
       return { ...current, pending, orders, chat: chat.slice(-60) };
     });
     if (answer.design && draftPassport(ws).business.name) ws = await startDesign(id, answer.design);
+    // The model may promise a design without a business name to put on it; correct the reply instead of failing quietly.
+    else if (answer.design) ws = await store().mutate(id, (current) => ({ ...current, chat: [...current.chat, { role: "setu" as const, text: "To design your website I first need your business name. What is it called?" }].slice(-60) }));
     return view(ws, new URL(request.url).origin);
   });
 }

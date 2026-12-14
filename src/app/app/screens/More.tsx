@@ -1,6 +1,6 @@
 "use client";
 
-import { Download, KeyRound, Trash } from "lucide-react";
+import { Download, KeyRound, RotateCcw, Trash } from "lucide-react";
 import { useState } from "react";
 import { Alert, Button, buttonClass, Card, CardHeader, Field, Input, PageHeader } from "@/components/ui";
 import { CopyButton, post, type PanelProps } from "../shared";
@@ -34,6 +34,13 @@ export function DataScreen({ data, call }: PanelProps) {
         <Card>
           <CardHeader title="Download your data" description="Your shop record, orders, change book and website, as one JSON file." />
           <a className={buttonClass()} download="my-shop-data.json" href={`data:application/json;charset=utf-8,${encodeURIComponent(JSON.stringify({ passport: data.passport, orders: data.orders, ledger: data.ledger, published: data.published }, null, 2))}`}><Download />Download my data</a>
+        </Card>
+        <Card>
+          <CardHeader title="Start over" description="Empties this shop: details, products, website, orders, chat and pictures. You keep the same account and recovery key." />
+          <Button onClick={async () => {
+            if (!window.confirm("Empty this shop and start from a blank page? Its details, products, website, orders, chat and pictures will be removed. This cannot be undone.")) return;
+            if (await session({ action: "reset", confirm: "RESET" })) await call("/api/workspace");
+          }}><RotateCcw />Start over with a blank shop</Button>
         </Card>
         <Card>
           <CardHeader title="Delete shop" description="Removes this shop, its website and all its pictures. This cannot be undone." />

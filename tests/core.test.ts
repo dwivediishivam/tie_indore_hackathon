@@ -381,3 +381,18 @@ test("a sold-out product can be left off the website until it is back in stock",
   assert.equal(toPublicRecord("shop-x", 3, back, "2026-12-14T00:00:00Z").products.length, 1);
   assert.deepEqual(screen([{ type: "set_hidden", productId: id, hidden: true }], "do not hide the stole", "do not hide the stole", ws.passport).commands, []);
 });
+
+test("when no AI answers, chat says so instead of blaming the owner's wording", async () => {
+  const saved = { url: process.env.WORKER_URL, secret: process.env.WORKER_SECRET, only: process.env.CLAUDE_CODE_WORKSPACES, key: process.env.LLM_API_KEY };
+  Object.assign(process.env, { WORKER_URL: "http://127.0.0.1:9", WORKER_SECRET: "s".repeat(32) });
+  delete process.env.CLAUDE_CODE_WORKSPACES;
+  delete process.env.LLM_API_KEY;
+  try {
+    const answer = await converse("I need a website for Servey, a software product for Mac remote access", withMedia().passport, [], false, "ws-test");
+    assert.match(answer.reply, /could not reach the AI/);
+    assert.equal(answer.commands.length, 0);
+  } finally {
+    for (const [name, value] of [["WORKER_URL", saved.url], ["WORKER_SECRET", saved.secret], ["CLAUDE_CODE_WORKSPACES", saved.only], ["LLM_API_KEY", saved.key]] as const)
+      if (value === undefined) delete process.env[name]; else process.env[name] = value;
+  }
+});
