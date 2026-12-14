@@ -75,8 +75,8 @@ export default function App() {
     void call("/api/workspace");
   }, [call]);
 
-  const working = Boolean(data?.jobs.some(jobActive));
-  // Quiet refresh while the laptop works: no busy flag, and a reply that lands after an owner action started is stale.
+  const working = Boolean(data?.jobs.some(jobActive) || data?.designing);
+  // Quiet refresh while the laptop works or a design is being written: no busy flag, and a reply that lands after an owner action started is stale.
   useEffect(() => {
     if (!working || busy) return;
     const timer = setInterval(async () => {

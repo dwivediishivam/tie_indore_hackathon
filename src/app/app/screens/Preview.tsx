@@ -2,7 +2,7 @@
 
 import { ExternalLink, Monitor, Palette, Smartphone } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Badge, Button, buttonClass, cn, Segmented } from "@/components/ui";
+import { Badge, Button, buttonClass, cn, Segmented, Spinner } from "@/components/ui";
 import type { WorkspaceView } from "@/lib/server/view";
 import type { ScreenId } from "../shared";
 
@@ -42,6 +42,15 @@ export function Preview({ data, go }: { data: WorkspaceView; go: (s: ScreenId) =
         {data.published && <a className={buttonClass({ variant: "primary", size: "sm" })} href={`/s/${data.slug}`} target="_blank"><ExternalLink />Open site</a>}
       </div>
       <div ref={box} className="relative min-h-0 flex-1 overflow-hidden">
+        {data.designing && (
+          <div role="status" className="absolute inset-0 z-10 grid place-items-center bg-surface p-6 text-center">
+            <div className="flex max-w-sm flex-col items-center">
+              <Spinner className="size-7 text-brand" />
+              <p className="mt-4 font-display text-2xl font-semibold">Designing your website</p>
+              <p className="mt-2 text-sm text-muted">Claude is writing a website made for your business. It appears here, finished, in one to two minutes.</p>
+            </div>
+          </div>
+        )}
         <iframe ref={frame} title="Preview of your website" src="/app/preview" onLoad={send}
           className={cn("absolute top-0 border-0 bg-white", device === "phone" && "rounded-t-3xl shadow-lg ring-1 ring-ink/10")}
           style={{ width: WIDTH[device], height: size.h / scale, transform: `scale(${scale})`, transformOrigin: "top left", left: Math.max(0, (size.w - WIDTH[device] * scale) / 2) }} />

@@ -129,6 +129,11 @@ export function Build(props: PanelProps & { error: string; sending: string }) {
               </div>
             )}
             <Jobs data={data} />
+            {data.designing && (
+              <div role="status" className="flex w-fit items-center gap-2.5 rounded-2xl rounded-bl-md bg-subtle px-4 py-3 text-sm">
+                <Spinner className="text-brand" />Designing your website. This usually takes one to two minutes.
+              </div>
+            )}
             {tray.map((raw) => <PhotoStudio key={raw} data={data} busy={busy} propose={propose} raw={raw} onDone={() => setTray((t) => t.filter((x) => x !== raw))} />)}
             <div ref={end} />
           </div>

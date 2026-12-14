@@ -5,6 +5,7 @@ import { signRecord } from "./signing.ts";
 import { commandSchema, MEDIA_PATH, PUBLIC_FIELDS, type Change, type Command, type Passport, type Proposal, type PublicRecord, type Workspace } from "./schema.ts";
 
 import { ActionError } from "./errors.ts";
+import { pageProblems } from "./page.ts";
 export { ActionError };
 
 const FIELD_LABELS: Record<string, string> = {
@@ -129,6 +130,15 @@ export function apply(passport: Passport, commands: Command[]): { passport: Pass
         changes.push({ label: "Gallery", before: `${next.gallery?.length ?? 0} pictures`, after: `${c.gallery.length} pictures`, image: c.gallery[0] });
         next.gallery = c.gallery; next.galleryAi = Boolean(c.ai);
         break;
+      case "set_page": {
+        if ((next.page?.html ?? null) === c.html) break;
+        const problems = c.html ? pageProblems(c.html) : [];
+        if (problems.length) throw new ActionError(`That website design is incomplete: ${problems[0]}`);
+        changes.push({ label: "Website design", before: next.page ? "design made for your shop" : "standard layout", after: c.html ? "new design made for your shop" : "standard layout" });
+        if (c.html) next.page = { html: c.html };
+        else delete next.page;
+        break;
+      }
       case "set_faq":
         if (JSON.stringify(next.faq ?? []) === JSON.stringify(c.faq)) break;
         changes.push({ label: "Questions and answers", before: `${next.faq?.length ?? 0} questions`, after: c.faq.map((f) => f.q).join(" · ") || "none" });

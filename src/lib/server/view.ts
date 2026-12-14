@@ -4,6 +4,7 @@ import { imageModelName } from "../ai-images.ts";
 import { hindiText, marketplaceCsv, ondcStyleCatalogue, ordersCsv, socialCaption, whatsappText } from "../exports.ts";
 import { channelsFor } from "../channels.ts";
 import { modelName } from "../llm.ts";
+import { designing } from "./design.ts";
 import type { Workspace } from "../schema.ts";
 
 export function view(ws: Workspace, origin: string) {
@@ -17,6 +18,7 @@ export function view(ws: Workspace, origin: string) {
     /** Newest first. Job input stays on the server; the app polls this every 2 s, so only recent steps ride along. */
     jobs: [...(ws.jobs ?? [])].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
       .map(({ id, kind, productId, status, steps, result, createdAt }) => ({ id, kind, productId, status, steps: steps.slice(-5), result, createdAt })),
+    designing: designing(ws),
     storeUrl,
     draft,
     /** What the website would look like if the waiting changes were applied. */

@@ -78,6 +78,9 @@ export const productSchema = z.object({
 export const faqSchema = z.array(z.strictObject({ q: text(140), a: text(400) })).max(8);
 
 /** The only writes the system understands. Anything else, from any source, is rejected. */
+/** Longest website page Claude may write, in characters. */
+export const PAGE_MAX = 120_000;
+
 export const commandSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("set_business"), fields: businessSchema.strict() }),
   z.strictObject({ type: z.literal("add_product"), id: z.uuid().optional(), name: text(60), price, unit: text(30), quantity: quantity.optional(), description: text(300).optional(), category: text(40).optional() }),
@@ -92,6 +95,8 @@ export const commandSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("set_banner"), banner: mediaPath.nullable(), ai: z.boolean().optional() }),
   z.strictObject({ type: z.literal("set_gallery"), gallery: mediaPath.array().max(6), ai: z.boolean().optional() }),
   z.strictObject({ type: z.literal("set_faq"), faq: faqSchema }),
+  /** A whole website page written by the model; null goes back to the standard layout. */
+  z.strictObject({ type: z.literal("set_page"), html: z.string().max(PAGE_MAX).nullable() }),
   z.strictObject({ type: z.literal("publish") }),
   /** Changes nothing in the passport; it only plans an Amazon add_product job. */
   z.strictObject({ type: z.literal("list_on_amazon"), productId: z.string(), barcode }),
@@ -111,6 +116,8 @@ export interface Passport {
   gallery?: string[];
   galleryAi?: boolean;
   faq?: Faq;
+  /** A website page designed for this shop, with tokens for its live data (see page.ts). */
+  page?: { html: string };
 }
 
 export const PUBLIC_FIELDS = ["name", "description", "tagline", "theme", "template", "headline", "story", "announcement", "kind", "city", "state",
@@ -197,6 +204,8 @@ export interface Workspace {
   media: string[];
   /** Last 50 connector jobs. */
   jobs: Job[];
+  /** Set while the model designs a website page in the background. */
+  designing?: { since: string; brief: string };
   /** productId, then connector id, then external id. Outside the passport so approve() stays its only writer. */
   channelLinks: Record<string, Record<string, string>>;
 }

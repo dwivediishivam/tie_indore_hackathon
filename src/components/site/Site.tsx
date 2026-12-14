@@ -8,6 +8,7 @@ import { palette } from "@/lib/themes";
 import type { Product, PublicRecord } from "@/lib/schema";
 import { Dialog } from "../ui/dialog";
 import { Bag } from "./Bag";
+import { GeneratedSite } from "./GeneratedSite";
 import { Compare } from "../Compare";
 
 const money = (n: number) => `₹${n.toLocaleString("en-IN")}`;
@@ -18,7 +19,12 @@ const stockLine = (p: Product) => (p.quantity === undefined ? null : p.quantity 
 const pill = "inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-6 text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-40 [&_svg]:size-4";
 
 /** The shop website. The same component renders the public page and the owner's live preview. */
-export function Site({ record, preview = false, online = false, sample = false }: { record: PublicRecord; preview?: boolean; online?: boolean; sample?: boolean }) {
+export function Site(props: { record: PublicRecord; preview?: boolean; online?: boolean; sample?: boolean }) {
+  return props.record.page ? <GeneratedSite {...props} /> : <ClassicSite {...props} />;
+}
+
+/** The standard layout, themed by the shop's template and brand kit. */
+function ClassicSite({ record, preview = false, online = false, sample = false }: { record: PublicRecord; preview?: boolean; online?: boolean; sample?: boolean }) {
   const [qty, setQty] = useState<Record<string, number>>({});
   const [bagOpen, setBagOpen] = useState(false);
   const [open, setOpen] = useState<string | null>(null);

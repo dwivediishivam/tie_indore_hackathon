@@ -21,13 +21,14 @@ const DETAILS = [["name", "Business name"], ["city", "Town or city"], ["state", 
 const changed = (form: HTMLFormElement, business: Business) => Object.fromEntries([...new FormData(form)]
   .map(([k, v]) => [k, String(v).trim()] as const).filter(([k, v]) => v && v !== (business as Record<string, unknown>)[k]));
 
-export function Website({ data, busy, propose, say, go }: PanelProps) {
+export function Website({ data, busy, call, propose, say, go }: PanelProps) {
   const b = data.draft.business;
   const colours = palette(b);
   const [qr, setQr] = useState("");
   const [style, setStyle] = useState("workshop");
   const [status, setStatus] = useState("");
   const [faq, setFaq] = useState<Faq>(data.draft.faq ?? []);
+  const [note, setNote] = useState("");
   const painting = status.startsWith("Painting");
   const live = Boolean(data.published);
   const fields = (value: Business) => propose([{ type: "set_business", fields: value }], true);
@@ -73,30 +74,51 @@ export function Website({ data, busy, propose, say, go }: PanelProps) {
       </Card>
 
       <Card className="mt-6">
-        <CardHeader title="Design" description="Pick a layout, then a colour preset or a brand kit made for your shop." />
-        <div className="grid grid-cols-3 gap-2 sm:gap-3">
-          {TEMPLATES.map((id) => (
-            <button key={id} aria-pressed={template === id} disabled={busy} onClick={() => fields({ template: id })}
-              className={cn("relative rounded-xl border bg-surface p-2 text-left transition-colors disabled:opacity-60 sm:p-3", template === id ? "border-brand ring-2 ring-brand/20" : "border-line hover:border-line-strong")}>
-              <Mock kind={id} color={colours.main} />
-              <p className="mt-2 text-sm font-semibold sm:mt-3">{DESIGNS[id][0]}</p>
-              <p className="hidden text-xs text-muted sm:block">{DESIGNS[id][1]}</p>
-              {template === id && <span className="absolute right-2 top-2 grid size-6 place-items-center rounded-full bg-brand text-white"><Check className="size-3.5" /></span>}
-            </button>
-          ))}
-        </div>
-        <div className="mt-5 flex flex-wrap items-center gap-3 rounded-lg bg-canvas p-3">
-          {b.brand && <div className="flex -space-x-1">{[colours.main, colours.deep, colours.accent, colours.paper].map((c, i) => <span key={i} className="size-6 rounded-full border-2 border-surface shadow-xs" style={{ background: c }} />)}</div>}
+        <div className="flex flex-wrap items-center gap-4">
+          <span className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-soft text-brand"><WandSparkles aria-hidden className="size-5" /></span>
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold">{b.brand ? `Brand kit: ${b.brand.name}` : "Brand kit"}</p>
-            <p className="text-xs text-muted">{b.brand ? `${FONT_PAIRS[b.brand.fonts].label} fonts · ${b.brand.motif === "buta" ? "block-print pattern" : "plain"}` : "Setu can design colours and fonts that fit your shop. Or pick a preset colour below."}</p>
+            <p className="text-sm font-semibold">{data.draft.page ? "Your website has a design made for your business" : "Get a website designed for your business"}</p>
+            <p className="text-sm text-muted">{data.designing ? "Designing now. It appears in the preview, finished, in one to two minutes." : data.draft.page ? "Say what should change and Claude reworks it. You see it in the preview before anything goes live." : "Claude designs the whole page around what you sell. You see it in the preview before anything goes live."}</p>
           </div>
-          {data.model && <Button size="sm" disabled={busy} onClick={() => { go("build"); void say("Design a brand kit for my shop: colours, fonts and style that suit my business."); }}><WandSparkles />{b.brand ? "Try another" : "Design my brand"}</Button>}
+          {data.model && !data.draft.page && <Button variant="primary" disabled={busy || data.designing} onClick={() => call("/api/design", {})}>{data.designing ? <Spinner /> : <WandSparkles />}Design my website</Button>}
         </div>
-        <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="Preset colours">
-          {THEMES_LIST.map((id) => <Chip key={id} selected={!b.brand && (b.theme ?? "madder") === id} disabled={busy} onClick={() => fields({ theme: id })}><span className="size-4 rounded-full ring-1 ring-inset ring-ink/10" style={{ background: THEMES[id].main }} />{THEMES[id].label}</Chip>)}
-        </div>
+        {data.draft.page && (
+          <form className="mt-4 flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); void call("/api/design", { brief: note }).then((ok) => ok && setNote("")); }}>
+            <Input className="min-w-60 flex-1" aria-label="What should change in your design" placeholder="What should change? For example: make it blue, lighter, more playful" maxLength={300}
+              value={note} onChange={(e) => setNote(e.target.value)} disabled={busy || data.designing} />
+            {data.model && <Button variant="primary" disabled={busy || data.designing}>{data.designing ? <Spinner /> : <WandSparkles />}{note.trim() ? "Redesign" : "Design again from scratch"}</Button>}
+            <Button type="button" disabled={busy || data.designing} onClick={() => propose([{ type: "set_page", html: null }], true)}>Use the standard layout</Button>
+          </form>
+        )}
       </Card>
+
+      {!data.draft.page && (
+        <Card className="mt-6">
+          <CardHeader title="Design" description="Pick a layout, then a colour preset or a brand kit made for your shop." />
+          <div className="grid grid-cols-3 gap-2 sm:gap-3">
+            {TEMPLATES.map((id) => (
+              <button key={id} aria-pressed={template === id} disabled={busy} onClick={() => fields({ template: id })}
+                className={cn("relative rounded-xl border bg-surface p-2 text-left transition-colors disabled:opacity-60 sm:p-3", template === id ? "border-brand ring-2 ring-brand/20" : "border-line hover:border-line-strong")}>
+                <Mock kind={id} color={colours.main} />
+                <p className="mt-2 text-sm font-semibold sm:mt-3">{DESIGNS[id][0]}</p>
+                <p className="hidden text-xs text-muted sm:block">{DESIGNS[id][1]}</p>
+                {template === id && <span className="absolute right-2 top-2 grid size-6 place-items-center rounded-full bg-brand text-white"><Check className="size-3.5" /></span>}
+              </button>
+            ))}
+          </div>
+          <div className="mt-5 flex flex-wrap items-center gap-3 rounded-lg bg-canvas p-3">
+            {b.brand && <div className="flex -space-x-1">{[colours.main, colours.deep, colours.accent, colours.paper].map((c, i) => <span key={i} className="size-6 rounded-full border-2 border-surface shadow-xs" style={{ background: c }} />)}</div>}
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-semibold">{b.brand ? `Brand kit: ${b.brand.name}` : "Brand kit"}</p>
+              <p className="text-xs text-muted">{b.brand ? `${FONT_PAIRS[b.brand.fonts].label} fonts · ${b.brand.motif === "buta" ? "block-print pattern" : "plain"}` : "Setu can design colours and fonts that fit your shop. Or pick a preset colour below."}</p>
+            </div>
+            {data.model && <Button size="sm" disabled={busy} onClick={() => { go("build"); void say("Design a brand kit for my shop: colours, fonts and style that suit my business."); }}><WandSparkles />{b.brand ? "Try another" : "Design my brand"}</Button>}
+          </div>
+          <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="Preset colours">
+            {THEMES_LIST.map((id) => <Chip key={id} selected={!b.brand && (b.theme ?? "madder") === id} disabled={busy} onClick={() => fields({ theme: id })}><span className="size-4 rounded-full ring-1 ring-inset ring-ink/10" style={{ background: THEMES[id].main }} />{THEMES[id].label}</Chip>)}
+          </div>
+        </Card>
+      )}
 
       <div className="mt-6 grid items-start gap-6 xl:grid-cols-2">
         <Card>

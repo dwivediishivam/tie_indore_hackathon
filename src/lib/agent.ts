@@ -15,6 +15,8 @@ export interface AgentReply {
   /** True when the language model wrote the draft, so the owner is told to check it. */
   usedModel: boolean;
   artifact?: { title: string; html: string };
+  /** A brief for a whole new website design, which runs in the background. */
+  design?: string;
   /** Order bookkeeping the owner asked for; it applies at once, outside the website preview. */
   orderUpdates?: OrderUpdate[];
 }
@@ -140,7 +142,7 @@ function systemPrompt(passport: Passport, published: boolean, { photos = [], ord
     business: Object.fromEntries(Object.entries(b).filter(([k]) => !(PROTECTED as readonly string[]).includes(k))),
     alreadyCaptured: { whatsapp: Boolean(b.whatsapp), upi: Boolean(b.upiId), ownerName: Boolean(b.ownerName) },
     products: passport.products.map((p) => ({ id: p.id, name: p.name, price: p.price, unit: p.unit, inStock: p.inStock, category: p.category, hasPhoto: Boolean(p.photo), hasDescription: Boolean(p.description) })),
-    hasCoverPicture: Boolean(passport.banner), faqCount: passport.faq?.length ?? 0,
+    hasCoverPicture: Boolean(passport.banner), hasDesignedWebsite: Boolean(passport.page), faqCount: passport.faq?.length ?? 0,
     missingBeforePublish: missingForPublish(passport), websiteIsLive: published,
     cover: passport.banner ?? null, gallery: passport.gallery ?? [],
     attachedPhotos: photos.map((p, i) => ({ photo: i + 1, path: p.path })),
@@ -149,7 +151,7 @@ function systemPrompt(passport: Passport, published: boolean, { photos = [], ord
     dodoPayments: payments.slice(0, 30).map((p) => ({ id: p.id, order: p.order, status: p.status, amount: p.amount, at: p.at.slice(0, 16), method: p.method, refund: p.refund, dispute: p.dispute })),
   };
   return `You are Setu, a warm, sharp assistant who builds a small Indian business's online shop through conversation.
-Reply ONLY as JSON: {"reply": string, "commands": [], "suggestions": [], "action": null, "artifact": null}.
+Reply ONLY as JSON: {"reply": string, "commands": [], "suggestions": [], "action": null, "artifact": null, "design": null}.
 
 HOW TO TALK
 - Match the owner's language (English, Hindi or Hinglish). Short, friendly, plain words. At most 70 words. No markdown.
@@ -175,7 +177,8 @@ RULES
 - Politely decline anything unrelated to running this business.
 
 DESIGN
-- When the owner asks for a design, brand, colours, fonts or a new look, propose set_business with "brand" (and "template" if the layout should change), made for this shop: its trade, town and words. Block print or handloom: craft fonts, buta motif, earthy dyes. Food: friendly fonts, warm appetising colours, plain motif. Modern goods: modern fonts, plain motif. "main" carries white button text, so make it dark enough; "paper" is a very light background; "deep" is darker than "main" for headings; "accent" is a contrasting highlight. Do not reuse the same colours for every shop.
+- When the owner asks for a website design, a new look, a redesign or a better or different website, or when the business does not suit a shop layout (software, apps, services), set "design" to a one-line brief in English: who the buyers are, the mood, and anything the owner asked for. The app then designs a whole website made for this business in the background, which takes one to two minutes, and shows it in the preview for the owner to Apply; say so in "reply". Ask for the business name first if there is none.
+- For colours or fonts alone, propose set_business with "brand" (and "template" if the layout should change), made for this shop: its trade, town and words. Block print or handloom: craft fonts, buta motif, earthy dyes. Food: friendly fonts, warm appetising colours, plain motif. Modern goods: modern fonts, plain motif. "main" carries white button text, so make it dark enough; "paper" is a very light background; "deep" is darker than "main" for headings; "accent" is a contrasting highlight. Do not reuse the same colours for every shop.
 
 COMMANDS (only these; each is a separate item in "commands", and set_faq never goes inside set_business)
 {"type":"set_business","fields":{...}} optional fields: name, kind ("handicraft_textile"|"food_manufacturer"|"other_goods"), description, tagline (max 90), headline (max 90), story (max 900), announcement (max 140), city, state, address, hours, deliveryArea, theme ("madder"|"indigo"|"ink"|"red"|"saffron"|"green"|"blue"), template ("heritage" classic craft look | "bazaar" bold and colourful | "gallery" minimal, photo first), brand (the shop's own look: {"name": 2-3 words, "main", "deep", "accent", "paper": "#rrggbb", "fonts": "craft"|"modern"|"friendly"|"elegant", "motif": "buta" block-print pattern | "plain"}), sellsOnMarketplaces, sellsOutsideState, prepackaged
@@ -203,6 +206,7 @@ const modelSchema = z.object({
   suggestions: z.array(z.string()).nullish(),
   action: z.string().nullish(),
   artifact: z.object({ title: z.string().trim().min(1).max(80), html: z.string().min(1).max(20000) }).nullish().catch(null),
+  design: z.string().trim().min(1).max(300).nullish().catch(null),
 });
 
 export async function converse(message: string, passport: Passport, history: ChatMessage[], published: boolean, workspaceId?: string, context: ChatContext = {}): Promise<AgentReply> {
@@ -237,7 +241,7 @@ export async function converse(message: string, passport: Passport, history: Cha
         reply: (!commands.length && !capturedCommands.length && notes.length ? [NOTHING_PREPARED, ...notes, "Please tell me the exact detail, for example the new price as a number."] : [parsed.data.reply, ...notes]).join("\n"),
         commands: [...capturedCommands, ...commands],
         suggestions: (parsed.data.suggestions ?? []).map((s) => s.trim()).filter((s) => s && s.length <= 60).slice(0, 3),
-        action, usedModel: true, orderUpdates, ...(parsed.data.artifact ? { artifact: parsed.data.artifact } : {}),
+        action, usedModel: true, orderUpdates, ...(parsed.data.artifact ? { artifact: parsed.data.artifact } : {}), ...(parsed.data.design ? { design: parsed.data.design } : {}),
       };
     }
   }

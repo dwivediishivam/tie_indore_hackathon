@@ -6,12 +6,14 @@ import { isAmazonImportIntent } from "@/lib/interpreter";
 import { answerJob, dispatchJobs, importReply, startImport, waitingJob } from "@/lib/jobs";
 import { MEDIA_PATH, type ChatMessage, type Command, type Proposal, type Workspace } from "@/lib/schema";
 import { body, handle, HttpError, rateLimit, requireOwner } from "@/lib/server/http";
+import { startDesign } from "@/lib/server/design";
 import { syncDodo } from "@/lib/server/dodo";
 import { getImage, mimeOf } from "@/lib/server/media";
 import { store } from "@/lib/server/store";
 import { view } from "@/lib/server/view";
 
-export const maxDuration = 60;
+// A design the reply asks for runs after the response, within this function's time.
+export const maxDuration = 300;
 
 /** Adds what it can to the waiting preview. One bad item never throws away the rest. */
 function addToPreview(ws: Workspace, commands: Command[]) {
@@ -55,7 +57,7 @@ export async function POST(request: Request) {
     // Jobs left queued while the laptop was offline go again with any message.
     if (before.jobs?.some((j) => j.status === "queued")) after(() => dispatchJobs(id, []));
 
-    const ws = await store().mutate(id, (current) => {
+    let ws = await store().mutate(id, (current) => {
       let { reply } = answer;
       let pending = current.pending;
       if (answer.commands.length) {
@@ -77,6 +79,7 @@ export async function POST(request: Request) {
       }];
       return { ...current, pending, orders, chat: chat.slice(-60) };
     });
+    if (answer.design && draftPassport(ws).business.name) ws = await startDesign(id, answer.design);
     return view(ws, new URL(request.url).origin);
   });
 }

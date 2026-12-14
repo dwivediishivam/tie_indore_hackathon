@@ -14,11 +14,14 @@ export const HAS_CLAUDE = Boolean(process.env.ANTHROPIC_API_KEY || process.env.C
 const PROXY_HEADERS = ["x-forwarded-for", "forwarded", "x-real-ip", "cf-connecting-ip"];
 const MAX_RUNS = 3;
 const TIMEOUT_MS = 45_000;
+const LONG_TIMEOUT_MS = 240_000;
 const requestSchema = z.object({
-  system: z.string().max(60_000),
+  system: z.string().max(200_000),
   turns: z.array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().max(6_000) })).min(1).max(20),
   workspace: z.string().max(64).default(""),
   photos: z.array(z.object({ mediaType: z.enum(["image/jpeg", "image/png", "image/webp"]), data: z.string().max(2_600_000) })).max(4).default([]),
+  /** A whole web page: more time and more thought than a chat reply. */
+  long: z.boolean().default(false),
 });
 // Claude Code starts here, so it never sees this repository or any project files.
 const EMPTY_DIR = mkdtempSync(path.join(tmpdir(), "setu-chat-"));
@@ -37,7 +40,7 @@ export async function chat(json: unknown, headers: IncomingHttpHeaders): Promise
   running++;
   const started = Date.now();
   try {
-    const text = await ask(input.data.system, input.data.turns, input.data.photos);
+    const text = await ask(input.data.system, input.data.turns, input.data.photos, input.data.long);
     console.log(`chat: answered in ${Date.now() - started} ms`);
     return [200, { text }];
   } catch (error) {
@@ -49,14 +52,14 @@ export async function chat(json: unknown, headers: IncomingHttpHeaders): Promise
 }
 
 /** One reply from Claude Code with no tools, and none of this laptop's settings, MCP servers or saved sessions. */
-async function ask(system: string, turns: Turn[], photos: Photo[]): Promise<string> {
+async function ask(system: string, turns: Turn[], photos: Photo[], long: boolean): Promise<string> {
   const abortController = new AbortController();
-  const timer = setTimeout(() => abortController.abort(), TIMEOUT_MS);
+  const timer = setTimeout(() => abortController.abort(), long ? LONG_TIMEOUT_MS : TIMEOUT_MS);
   try {
     for await (const message of query({
       prompt: photos.length ? withPhotos(transcript(turns), photos) : transcript(turns),
       options: {
-        systemPrompt: system, model: CLAUDE_CODE_MODEL, effort: "low", maxTurns: 1,
+        systemPrompt: system, model: CLAUDE_CODE_MODEL, effort: long ? "medium" : "low", maxTurns: 1,
         tools: [], disallowedTools: ["*"], skills: [], settingSources: [], strictMcpConfig: true, mcpServers: {},
         persistSession: false, cwd: EMPTY_DIR, env: { ...process.env, CLAUDE_CONFIG_DIR: EMPTY_CONFIG }, abortController,
       },

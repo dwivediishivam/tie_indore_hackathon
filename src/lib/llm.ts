@@ -43,6 +43,19 @@ export async function askModel(system: string, turns: Turn[], { maxTokens = 900,
   }
 }
 
+/** A long plain-text reply, such as a whole web page; not parsed as JSON. Claude Code may take up to four minutes. */
+export async function askPage(system: string, prompt: string, workspaceId: string): Promise<string | null> {
+  const model = modelName(workspaceId);
+  if (!model || !withinDailyBudget()) return null;
+  const turns: Turn[] = [{ role: "user", content: prompt }];
+  try {
+    return claudeCode(workspaceId) ? await viaClaudeCode(system, turns, workspaceId, [], true) : await viaOpenAI(model, system, turns, 32_000, "low", false);
+  } catch (error) {
+    console.error("Page request failed:", error instanceof Error ? error.name : "unknown");
+    return null;
+  }
+}
+
 const draftSchema = z.object({ options: z.array(z.string().trim().min(1).max(400)).max(3) });
 
 /** Marketing or description wording. Drafts with unbacked claims, or prices not in the record, are dropped. */
@@ -69,26 +82,26 @@ function claudeCode(workspaceId?: string) {
   return Boolean(process.env.WORKER_URL && process.env.WORKER_SECRET && (!only.length || (workspaceId && only.includes(workspaceId))));
 }
 
-async function viaClaudeCode(system: string, turns: Turn[], workspace: string, photos: Photo[]): Promise<string | null> {
-  const body = JSON.stringify({ system, turns, workspace, photos });
+async function viaClaudeCode(system: string, turns: Turn[], workspace: string, photos: Photo[], long = false): Promise<string | null> {
+  const body = JSON.stringify({ system, turns, workspace, photos, long });
   const res = await fetch(`${process.env.WORKER_URL!.replace(/\/+$/, "")}/chat`, {
-    method: "POST", body, signal: AbortSignal.timeout(50_000),
+    method: "POST", body, signal: AbortSignal.timeout(long ? 260_000 : 50_000),
     headers: { "content-type": "application/json", ...sign(body, process.env.WORKER_SECRET!, Date.now() / 1000) },
   });
   if (!res.ok) { console.error(`Claude Code worker failed with status ${res.status}`); return null; }
   return ((await res.json()) as { text?: string }).text ?? null;
 }
 
-async function viaOpenAI(model: string, system: string, turns: Turn[], maxTokens: number, effort: string): Promise<string | null> {
+async function viaOpenAI(model: string, system: string, turns: Turn[], maxTokens: number, effort: string, json = true): Promise<string | null> {
   const { LLM_API_KEY, LLM_BASE_URL = "https://openrouter.ai/api/v1" } = process.env;
   const res = await fetch(`${LLM_BASE_URL}/chat/completions`, {
     method: "POST",
-    signal: AbortSignal.timeout(40_000),
+    signal: AbortSignal.timeout(json ? 40_000 : 200_000),
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${LLM_API_KEY}` },
     body: JSON.stringify({
       model,
       max_completion_tokens: maxTokens,
-      response_format: { type: "json_object" },
+      ...(json ? { response_format: { type: "json_object" } } : {}),
       // OpenAI only: control reasoning spend, and do not store the request.
       ...(LLM_BASE_URL.includes("api.openai.com") ? { reasoning_effort: effort, store: false } : {}),
       messages: [{ role: "system", content: system }, ...turns],
