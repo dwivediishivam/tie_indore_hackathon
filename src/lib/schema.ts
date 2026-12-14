@@ -185,8 +185,6 @@ export interface Workspace {
   progress: Record<string, Progress>;
   /** Every image this workspace owns. */
   media: string[];
-  /** Connectors switched to sandbox mode. No data leaves the platform. */
-  sandbox: Record<string, string>;
   /** Last 50 connector jobs. */
   jobs: Job[];
   /** productId, then connector id, then external id. Outside the passport so approve() stays its only writer. */
@@ -196,6 +194,6 @@ export interface Workspace {
 export const emptyWorkspace = (id: string, slug: string): Workspace => ({
   id, slug, version: 0,
   passport: { business: {}, products: [] },
-  pending: null, published: null, ledger: [], orders: [], chat: [], progress: {}, media: [], sandbox: {},
+  pending: null, published: null, ledger: [], orders: [], chat: [], progress: {}, media: [],
   jobs: [], channelLinks: {},
 });

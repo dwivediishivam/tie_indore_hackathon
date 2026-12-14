@@ -31,19 +31,19 @@ export function Preview({ data, go }: { data: WorkspaceView; go: (s: ScreenId) =
 
   const scale = Math.min(1, size.w / WIDTH[device]) || 1;
   return (
-    <section aria-label="Website preview" className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-3xl border border-neutral-200 bg-[#e9e3d8]">
-      <div className="flex flex-wrap items-center gap-2 border-b bg-white px-3 py-2">
-        <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${data.pending ? "bg-amber-100 text-amber-900" : data.published ? "bg-green-100 text-green-900" : "bg-neutral-100 text-neutral-700"}`}>
+    <section aria-label="Website preview" className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-neutral-200 bg-soft shadow-xs">
+      <div className="flex flex-wrap items-center gap-2 border-b border-neutral-200 bg-white px-3 py-2">
+        <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${data.pending ? "bg-amber-100 text-amber-900" : data.published ? "bg-green-100 text-green-900" : "bg-neutral-100 text-neutral-700"}`}>
           {data.pending ? "Previewing changes" : data.published ? "● Live" : "Draft"}
         </span>
         <span className="min-w-0 flex-1 truncate text-xs text-muted">{data.published ? data.storeUrl : "Your website address appears when you publish"}</span>
-        <div className="flex rounded-full bg-soft p-0.5">{(["desktop", "phone"] as const).map((d) => <button key={d} aria-pressed={device === d} className={`rounded-full px-3 py-1 text-xs font-semibold capitalize ${device === d ? "bg-white shadow-sm" : "text-muted"}`} onClick={() => setDevice(d)}>{d}</button>)}</div>
+        <div className="flex rounded-lg bg-soft p-0.5">{(["desktop", "phone"] as const).map((d) => <button key={d} aria-pressed={device === d} className={`rounded-md px-2.5 py-1 text-xs font-medium capitalize transition-colors ${device === d ? "bg-white text-ink shadow-xs" : "text-muted hover:text-ink"}`} onClick={() => setDevice(d)}>{d}</button>)}</div>
         <button className="btn-quiet !py-1 text-xs" onClick={() => go("website")}>Design</button>
         {data.published && <a className="btn !py-1 text-xs" href={`/s/${data.slug}`} target="_blank">Open site ↗</a>}
       </div>
       <div ref={box} className="relative min-h-0 flex-1 overflow-hidden">
         <iframe ref={frame} title="Preview of your website" src="/app/preview" onLoad={send}
-          className={`absolute top-0 border-0 bg-white ${device === "phone" ? "rounded-t-[28px] shadow-2xl" : ""}`}
+          className={`absolute top-0 border-0 bg-white ${device === "phone" ? "rounded-t-3xl shadow-lg ring-1 ring-black/5" : ""}`}
           style={{ width: WIDTH[device], height: size.h / scale, transform: `scale(${scale})`, transformOrigin: "top left", left: Math.max(0, (size.w - WIDTH[device] * scale) / 2) }} />
       </div>
     </section>

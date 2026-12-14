@@ -18,8 +18,7 @@ const FEATURES: [string, string, string][] = [
   ["Poster maker", "Three layouts in post and status sizes, with a QR code. Prices come from your signed record.", ""],
   ["AI writer", "Website words, captions, WhatsApp broadcasts and festival greetings. A claim filter blocks things you cannot back up.", "sm:col-span-2"],
   ["Orders and money", "Order inbox, order slips, sales summary, a CSV order book, UPI and payment-page links.", ""],
-  ["Compliance guide", "FSSAI, GST, craft GI and related points with sources, marked when you must confirm.", ""],
-  ["Bank-ready papers", "A business profile, price list and counter QR card to print or save as PDF.", ""],
+  ["Bank-ready papers", "A business profile, price list and counter QR card to print or save as PDF.", "sm:col-span-2"],
   ["Marketplace files", "A product sheet and an ONDC-style catalogue file built from your record.", ""],
 ];
 const TRUST = [
@@ -35,12 +34,12 @@ const LAYERS = [
   ["Trust layer", "Signed public record · hash-linked change log · claim filter"],
   ["Channels", "Website · posters · messages · files · connectors"],
 ];
-const STATUS: [string, "LIVE" | "EXPORT" | "SANDBOX" | "NEXT", string][] = [
+const STATUS: [string, "LIVE" | "EXPORT" | "NEXT", string][] = [
   ["Chat that builds and publishes your website", "LIVE", "Works here"],
   ["AI studio photos and cover pictures", "LIVE", "Works here, with daily limits"],
   ["Orders on WhatsApp, your UPI ID or your payment page", "LIVE", "Money goes straight to you; it is not confirmed here"],
   ["Product sheet, catalogue file, order book, documents", "EXPORT", "You download and upload them"],
-  ["Marketplaces, banks, couriers, government portals", "SANDBOX", "Placeholders that send nothing, with official links"],
+  ["Marketplaces, banks, couriers, government portals", "NEXT", "Placeholders that send nothing, with official links"],
   ["Real partner APIs, seller logins, payment confirmation", "NEXT", "Needs partner approval"],
 ];
 const TEAM = [
@@ -53,7 +52,7 @@ const FAQ = [
   ["Do I need to know how to make a website?", "No. You describe your business in a chat and check each change before it is applied. You can also edit everything with simple forms."],
   ["Will AI change how my product looks?", "It is asked to change only the background and light, but AI can still get details wrong. So you compare before you use it, the picture is labelled, and buyers can open your original."],
   ["Does Vyapar Setu take my money or a commission?", "This prototype never holds money. Buyers pay your UPI ID or your own payment page, and you confirm the payment in your own bank or gateway app."],
-  ["Are the marketplace and bank connections real?", "Not yet. They are clearly marked sandbox placeholders that send nothing. Each one shows what your record has ready and links to the official site."],
+  ["Are the marketplace and bank connections real?", "Not yet, except Amazon Seller Central, which the owner's laptop updates from chat. The rest are clearly marked placeholders that send nothing. Each one shows what your record has ready and links to the official site."],
   ["What does the AI see?", "Your chat messages, your draft shop details and the photos you ask it to restyle go to OpenAI. Long numbers, UPI IDs and email addresses are hidden from chat text first. Requests ask OpenAI not to store them."],
   ["Is Reva Chhaap a real shop?", "No. It is a fictional business we made to show the product, inspired by the block-printing craft of Bagh. Its pictures are AI-generated samples."],
 ];
@@ -105,7 +104,7 @@ export default function Landing() {
       </section>
 
       <section id="connections" className="lane">
-        <div className="lane-words"><h2>{CHANNELS.length} doors down the same lane</h2><p>For the ones that fit your trade, the app shows what your record already has, what a connection would share, and the official site. Every connector is a <Chip kind="SANDBOX" /> placeholder that sends nothing until partners give API access. These names are not partners or endorsers.</p></div>
+        <div className="lane-words"><h2>{CHANNELS.length} doors down the same lane</h2><p>For the ones that fit your trade, the app shows what your record already has, what a connection would share, and the official site. Most connectors are <Chip kind="NEXT" /> placeholders that send nothing until partners give API access. These names are not partners or endorsers.</p></div>
         <Street names={CHANNELS.map((c) => c.name)} />
       </section>
 

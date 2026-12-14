@@ -37,15 +37,17 @@ export function PhotoStudio({ data, raw, productId, onDone, busy, propose }: Pic
           <figcaption className="mt-1 text-center text-xs text-muted">Drag to compare. Check the pattern and colours match.</figcaption>
         </figure>
       ) : (
-        <div className="grid grid-cols-2 gap-2">
+        <div className={`grid gap-2 ${data.imageModel ? "grid-cols-2" : "grid-cols-1 sm:w-1/2"}`}>
           <figure><img src={raw} alt="Your original photo" className="aspect-square w-full rounded-xl bg-soft object-cover" /><figcaption className="mt-1 text-center text-xs text-muted">Your photo</figcaption></figure>
-          <figure>
-            <div className={`grid aspect-square place-items-center rounded-xl bg-soft p-3 text-center text-xs text-muted ${working ? "animate-pulse" : ""}`}>{working ? "Setting up the studio…" : "Studio photo appears here"}</div>
-            <figcaption className="mt-1 text-center text-xs text-muted">AI-styled</figcaption>
-          </figure>
+          {data.imageModel && (
+            <figure>
+              <div className={`grid aspect-square place-items-center rounded-xl bg-soft p-3 text-center text-xs text-muted ${working ? "animate-pulse" : ""}`}>{working ? "Setting up the studio…" : "Studio photo appears here"}</div>
+              <figcaption className="mt-1 text-center text-xs text-muted">AI-styled</figcaption>
+            </figure>
+          )}
         </div>
       )}
-      {products.length === 0 ? <p className="mt-3 text-sm">Add a product first. In the chat, say for example: “Add Bagh print dupatta 850 rupees per piece”.</p> : (
+      {products.length === 0 ? <p className="mt-3 text-sm">Add a product first. In the chat, say for example: “Add cotton dupatta 850 rupees per piece”.</p> : (
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <select className="field w-auto min-w-0 flex-1" aria-label="Which product is this?" value={target} onChange={(e) => setTarget(e.target.value)}>{products.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
           {data.imageModel && <select className="field w-auto" aria-label="Studio scene" value={scene} onChange={(e) => setScene(e.target.value)}>{SCENE_OPTIONS.map(([v, label]) => <option key={v} value={v}>{label}</option>)}</select>}

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Chip } from "@/components/Chip";
 import type { WorkspaceView } from "@/lib/server/view";
 
-export type ScreenId = "build" | "products" | "website" | "marketing" | "orders" | "money" | "connections" | "compliance" | "documents" | "data";
+export type ScreenId = "build" | "products" | "website" | "marketing" | "orders" | "connections" | "data";
 
 export interface PanelProps {
   data: WorkspaceView;
@@ -44,8 +44,8 @@ export function Export({ title, text, link, file }: { title: string; text: strin
   return (
     <div className="card">
       <p className="text-sm"><Chip kind="EXPORT" /> <b>{title}</b></p>
-      <pre className="mt-2 max-h-40 overflow-auto whitespace-pre-wrap rounded-lg bg-soft p-2 text-xs">{text}</pre>
-      <div className="mt-2 flex flex-wrap gap-2">
+      <pre className="mt-3 max-h-40 overflow-auto whitespace-pre-wrap rounded-lg bg-soft p-3 text-xs leading-relaxed">{text}</pre>
+      <div className="mt-3 flex flex-wrap gap-2">
         <CopyButton text={text} />
         {link && <a className="btn-quiet text-xs" href={link} target="_blank" rel="noreferrer">Open in WhatsApp</a>}
         {file && <a className="btn-quiet text-xs" download={file} href={downloadHref(text)}>Download</a>}
@@ -56,9 +56,9 @@ export function Export({ title, text, link, file }: { title: string; text: strin
 
 export function Header({ title, children }: { title: string; children?: React.ReactNode }) {
   return (
-    <div className="mb-5">
-      <h1 className="font-display text-3xl font-semibold">{title}</h1>
-      {children && <p className="mt-1 max-w-2xl text-sm text-muted">{children}</p>}
+    <div className="mb-6">
+      <h1 className="font-display text-2xl font-semibold sm:text-3xl">{title}</h1>
+      {children && <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-muted">{children}</p>}
     </div>
   );
 }

@@ -12,7 +12,7 @@ import { view } from "@/lib/server/view";
 function followUp(before: Workspace, after: Workspace): ChatMessage {
   if (after.published && !before.published)
     return { role: "setu", text: "Your website is live! Open it, share it, or make a poster for WhatsApp.", action: "share", suggestions: ["Make my website words better", `Change the colour to ${after.passport.business.theme === "indigo" ? "green" : "indigo"}`] };
-  if (after.published) return { role: "setu", text: `Done. Your live website is updated (version ${after.version}).` };
+  if (after.published) return { role: "setu", text: "Done. Your live website is updated." };
   const missing = missingForPublish(after.passport);
   return missing.length
     ? { role: "setu", text: `Saved. To go live I still need: ${missing.join(", ")}.` }

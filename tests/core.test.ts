@@ -6,7 +6,6 @@ import { apply, approve, propose, ActionError } from "../src/lib/actions.ts";
 import { emptyWorkspace, commandSchema, type Workspace, type Command } from "../src/lib/schema.ts";
 import { publicKeyOf, verifyRecord, signRecord } from "../src/lib/signing.ts";
 import { findBreak } from "../src/lib/ledger.ts";
-import { checklist } from "../src/lib/compliance.ts";
 import { marketplaceCsv } from "../src/lib/exports.ts";
 import { redact, withinDailyBudget } from "../src/lib/llm.ts";
 import { converse, groundedInMessage, inventsFacts, screen } from "../src/lib/agent.ts";
@@ -119,21 +118,6 @@ test("change log detects edited, removed and reordered entries", () => {
   assert.equal(findBreak(edited), 2);
   assert.equal(findBreak(ledger.filter((_, i) => i !== 2)), 3);
   assert.equal(findBreak([ledger[1], ledger[0], ...ledger.slice(2)]), 1);
-});
-
-test("FSSAI tiers follow the April 2026 thresholds", () => {
-  const tier = (turnoverRupees: number) => checklist({ kind: "food_manufacturer", turnoverRupees })[0].title;
-  assert.equal(tier(1_500_000), "FSSAI Registration");
-  assert.equal(tier(15_000_000), "FSSAI Registration");
-  assert.equal(tier(15_000_001), "FSSAI State Licence");
-  assert.equal(tier(500_000_001), "FSSAI Central Licence");
-  assert.equal(checklist({ kind: "food_manufacturer" })[0].status, "confirm");
-});
-
-test("a typed licence number is never shown as verified", () => {
-  const item = checklist({ kind: "food_manufacturer", fssaiNumber: "12345678901234", turnoverRupees: 1 })[0];
-  assert.equal(item.status, "confirm");
-  assert.match(item.why, /not been checked/);
 });
 
 test("CSV export neutralises spreadsheet formulas", () => {

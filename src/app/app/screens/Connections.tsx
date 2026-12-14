@@ -7,7 +7,7 @@ import { downloadHref, Header, type PanelProps, type ScreenId } from "../shared"
 
 const PACKS = { csv: "listings.csv", ondc: "catalogue.json", whatsapp: "whatsapp.txt", social: "caption.txt" } as const;
 /** These work today through your own accounts, so they are set up on their own screen. */
-const WORKS_NOW: Record<string, [string, ScreenId]> = { upi: ["Set up UPI", "money"], razorpay: ["Add payment page link", "money"], "whatsapp-business": ["Share on WhatsApp", "marketing"], meta: ["Make posts", "marketing"] };
+const WORKS_NOW: Record<string, [string, ScreenId]> = { upi: ["Set up UPI", "orders"], razorpay: ["Add payment page link", "orders"], "whatsapp-business": ["Share on WhatsApp", "marketing"], meta: ["Make posts", "marketing"], amazon: ["Open chat", "build"] };
 
 export function Connections({ data, busy, call, go }: PanelProps) {
   const [category, setCategory] = useState<Category | "All">("All");
@@ -25,7 +25,7 @@ export function Connections({ data, busy, call, go }: PanelProps) {
   return (
     <>
       <Header title="Connections">{data.channels.length} places your shop can grow into. See what your record has ready for each one.</Header>
-      <p className="rounded-2xl bg-amber-50 p-3 text-sm"><b>These connectors are placeholders.</b> “Sandbox” shows how a connection will work: no data is sent and no account is created. UPI links, your payment page and share buttons work today. To sell or apply, use each official site.</p>
+      <p className="rounded-2xl bg-soft p-3 text-sm">Most of these are coming soon. Today you can open each official site, download your product file to list yourself, and use UPI, payment links, sharing and Amazon from the app.</p>
       <div className="mt-3 flex flex-wrap gap-2">
         {(["All", ...CATEGORIES] as const).map((c) => <button key={c} aria-pressed={category === c} className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${category === c ? "border-ink bg-ink text-white" : "border-neutral-300 bg-white"}`} onClick={() => setCategory(c)}>{c}</button>)}
         <input className="field ml-auto w-full sm:w-52" aria-label="Search connections" placeholder="Search" value={search} onChange={(e) => setSearch(e.target.value)} />
@@ -38,11 +38,10 @@ export function Connections({ data, busy, call, go }: PanelProps) {
               <div className="flex items-start gap-3">
                 <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-xl bg-soft font-display text-lg font-semibold text-deep">{c.name[0]}</span>
                 <div className="min-w-0"><h3 className="font-semibold leading-tight">{c.name}</h3><p className="text-xs text-muted">{c.category}</p></div>
-                {data.sandbox[c.id] && <span className="ml-auto shrink-0 rounded-full bg-violet-100 px-2 py-0.5 text-[10px] font-bold text-violet-900">SANDBOX ON</span>}
               </div>
               <p className="mt-2 text-sm text-muted">{c.what}</p>
               <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-soft"><div className="h-full rounded-full bg-green-600" style={{ width: `${(ready / c.needs.length) * 100}%` }} /></div>
-              <div className="mt-auto flex items-center justify-between pt-3"><span className="text-xs font-medium">{ready}/{c.needs.length} ready{data.progress[c.id] ? ` · you ${data.progress[c.id] === "done" ? "finished" : data.progress[c.id]}` : ""}</span><button className="btn-quiet text-xs" onClick={() => setOpenId(c.id)}>{data.sandbox[c.id] ? "Manage" : "Connect"}</button></div>
+              <div className="mt-auto flex items-center justify-between pt-3"><span className="text-xs font-medium">{ready}/{c.needs.length} ready{data.progress[c.id] ? ` · you ${data.progress[c.id] === "done" ? "finished" : data.progress[c.id]}` : ""}</span><button className="btn-quiet text-xs" onClick={() => setOpenId(c.id)}>Details</button></div>
             </li>
           );
         })}
@@ -67,11 +66,6 @@ export function Connections({ data, busy, call, go }: PanelProps) {
                 <option value="">Not started</option><option value="started">I started</option><option value="applied">I applied</option><option value="done">I finished</option>
               </select>
             </label>
-            <div className="mt-4 rounded-2xl border border-dashed border-violet-300 bg-violet-50 p-3">
-              <p className="text-sm font-semibold">Sandbox connector (placeholder)</p>
-              <p className="text-xs text-muted">Nothing is sent to {open.name}. No login or key is asked for.</p>
-              <button className={`mt-2 ${data.sandbox[open.id] ? "btn-quiet" : "btn"}`} disabled={busy} onClick={() => call("/api/connect", { channelId: open.id, on: !data.sandbox[open.id] })}>{data.sandbox[open.id] ? "Turn sandbox off" : "Turn on sandbox"}</button>
-            </div>
           </div>
         </div>
       )}

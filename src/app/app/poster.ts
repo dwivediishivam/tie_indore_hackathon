@@ -38,8 +38,8 @@ export async function drawPoster(canvas: HTMLCanvasElement, record: PublicRecord
   const ctx = canvas.getContext("2d")!;
   const t = theme(record.business.theme);
   await document.fonts.ready;
-  const display = getComputedStyle(document.body).getPropertyValue("--font-fraunces") || "Georgia";
-  const sans = getComputedStyle(document.body).getPropertyValue("--font-jakarta") || "system-ui";
+  const display = getComputedStyle(document.body).getPropertyValue("--font-anek") || "Georgia";
+  const sans = getComputedStyle(document.body).getPropertyValue("--font-mukta") || "system-ui";
   const font = (weight: number, px: number, family = sans) => (ctx.font = `${weight} ${px}px ${family}, system-ui, sans-serif`);
   const money = (n: number) => `₹${n.toLocaleString("en-IN")}`;
   const qr = document.createElement("canvas");

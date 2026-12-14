@@ -43,7 +43,7 @@ export function Website({ data, busy, propose, say, go }: PanelProps) {
 
   return (
     <>
-      <Header title="Your website">Design, words and pictures. Every change appears as a preview for you to apply.</Header>
+      <Header title="Website">Design, words and pictures for your shop.</Header>
       <div className="card flex flex-wrap items-center gap-4">
         {live && qr ? (
           <>
@@ -82,7 +82,7 @@ export function Website({ data, busy, propose, say, go }: PanelProps) {
             {data.draft.banner && <button className="btn-quiet" disabled={busy} onClick={() => propose([{ type: "set_banner", banner: null }], true)}>Remove</button>}
           </div>
           {status && <p role="status" className="mt-2 text-sm">{status}</p>}
-          <p className="mt-2 text-xs text-muted">AI covers are decorative scenes, labelled as illustrations on your site. They never stand in for your products.</p>
+          {data.imageModel && <p className="mt-2 text-xs text-muted">AI covers are labelled as illustrations on your site.</p>}
           <h3 className="mt-4 text-sm font-semibold">Gallery ({data.draft.gallery?.length ?? 0}/6)</h3>
           <div className="mt-2 flex flex-wrap gap-2">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -94,7 +94,7 @@ export function Website({ data, busy, propose, say, go }: PanelProps) {
 
         <form key={`copy-${data.version}-${data.pending?.id}`} className="card space-y-2" onSubmit={(e) => { e.preventDefault(); const v = changed(e.currentTarget, b); if (Object.keys(v).length) void fields(v); }}>
           <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold">Website words</h2>
-            {data.model && <button type="button" className="btn-quiet text-xs" disabled={busy} onClick={() => { go("build"); void say("Write my website words: headline, tagline, story, questions and answers, and product descriptions."); }}>✨ Ask Setu to write them</button>}</div>
+            {data.model && <button type="button" className="btn-quiet text-xs" disabled={busy} onClick={() => { go("build"); void say("Write my website words: headline, tagline, story, questions and answers, and product descriptions."); }}>Ask Setu to write them</button>}</div>
           {COPY.map(([key, label, max]) => <label key={key} className="block text-xs font-medium">{label}
             {max > 140 ? <textarea name={key} maxLength={max} rows={key === "story" ? 6 : 3} defaultValue={b[key] ?? ""} className="field mt-1" /> : <input name={key} maxLength={max} defaultValue={b[key] ?? ""} className="field mt-1" />}</label>)}
           <button className="btn w-full" disabled={busy}>Preview wording</button>

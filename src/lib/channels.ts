@@ -6,7 +6,7 @@ export interface Need { label: string; met: boolean }
 export interface Channel {
   id: string; name: string; category: Category; what: string; url: string;
   only?: "food_manufacturer" | "handicraft_textile";
-  /** What a real connection would send, shown to the owner before they switch on the sandbox. */
+  /** What a real connection would send, shown to the owner. */
   shares: string[];
   pack?: "csv" | "ondc" | "whatsapp" | "social";
   needs: (p: Passport) => Need[];
@@ -33,7 +33,7 @@ const ORDERS = ["Order reference, items and amount"];
 export const CHANNELS: Channel[] = [
   { id: "ondc", name: "ONDC", category: "Sell online", what: "India's open commerce network, joined through a seller app.", url: "https://www.ondc.org/", pack: "ondc", shares: CATALOGUE, needs: shop },
   { id: "indiahandmade", name: "IndiaHandmade", category: "Sell online", what: "Government-backed marketplace for handloom and handicraft sellers.", url: "https://www.indiahandmade.com/", only: "handicraft_textile", pack: "csv", shares: CATALOGUE, needs: shop },
-  { id: "amazon", name: "Amazon India", category: "Sell online", what: "Marketplace seller account.", url: "https://sell.amazon.in/", pack: "csv", shares: CATALOGUE, needs: shop },
+  { id: "amazon", name: "Amazon India", category: "Sell online", what: "Marketplace seller account. On the owner's laptop, Setu reads and updates Seller Central from chat: say “Mera Amazon store jodo”.", url: "https://sell.amazon.in/", pack: "csv", shares: CATALOGUE, needs: shop },
   { id: "flipkart", name: "Flipkart", category: "Sell online", what: "Marketplace seller account.", url: "https://seller.flipkart.com/", pack: "csv", shares: CATALOGUE, needs: shop },
   { id: "meesho", name: "Meesho", category: "Sell online", what: "Marketplace supplier account.", url: "https://supplier.meesho.com/", pack: "csv", shares: CATALOGUE, needs: shop },
   { id: "myntra", name: "Myntra", category: "Sell online", what: "Fashion marketplace.", url: "https://www.myntra.com/", only: "handicraft_textile", pack: "csv", shares: CATALOGUE, needs: shop },
@@ -62,7 +62,7 @@ export const CHANNELS: Channel[] = [
   { id: "udyam", name: "Udyam registration", category: "Government", what: "Government MSME registration. Apply only on the official portal.", url: "https://udyamregistration.gov.in/", shares: PROFILE, needs: owner },
   { id: "gst", name: "GST portal", category: "Government", what: "Registration, enrolment and returns.", url: "https://www.gst.gov.in/", shares: PROFILE, needs: turnover },
   { id: "fssai", name: "FSSAI (FoSCoS)", category: "Government", what: "Food business registration and licences.", url: "https://foscos.fssai.gov.in/", only: "food_manufacturer", shares: PROFILE, needs: turnover },
-  { id: "odop", name: "One District One Product", category: "Government", what: "Government listing of district specialities, including Bagh prints (Dhar).", url: "https://www.india.gov.in/explore-india/odop/details/bagh-prints-of-madhya-pradesh", only: "handicraft_textile", shares: PROFILE, needs: basics },
+  { id: "odop", name: "One District One Product", category: "Government", what: "Government listing of each district's speciality products.", url: "https://www.india.gov.in/explore-india/odop", only: "handicraft_textile", shares: PROFILE, needs: basics },
   { id: "handlooms", name: "Development Commissioner (Handlooms)", category: "Government", what: "Schemes and information for handloom workers.", url: "https://handlooms.nic.in/", only: "handicraft_textile", shares: PROFILE, needs: owner },
   { id: "vishwakarma", name: "PM Vishwakarma", category: "Government", what: "Scheme for artisans in listed traditional trades. Check whether your trade is covered.", url: "https://pmvishwakarma.gov.in/", only: "handicraft_textile", shares: PROFILE, needs: owner },
   { id: "team", name: "MSME TEAM (ONDC support)", category: "Government", what: "Government support for micro and small enterprises joining ONDC.", url: "https://team.msme.gov.in/", shares: PROFILE, needs: (p) => [...basics(p), catalogue(p)] },

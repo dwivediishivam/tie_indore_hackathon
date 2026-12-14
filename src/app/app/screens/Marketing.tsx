@@ -30,13 +30,13 @@ export function Marketing({ data, busy, propose, go }: PanelProps) {
   }, [record, product, size, layout, headline, data.storeUrl]);
 
   if (!record || !product || !data.exports) return (
-    <><Header title="Marketing studio">Posters, messages and captions are made from your published website.</Header>
+    <><Header title="Marketing">Posters, messages and printouts made from your live website.</Header>
       <div className="card"><p className="text-sm">Publish your website first.</p><button className="btn mt-3" onClick={() => go("website")}>Go to website</button></div></>
   );
   const select = "field w-auto";
   return (
     <>
-      <Header title="Marketing studio">Everything here uses your approved photos and prices, so no poster ever shows an old price.</Header>
+      <Header title="Marketing">Posters, messages and printouts made from your live website.</Header>
       <div className="grid gap-4 xl:grid-cols-2">
         <div className="card">
           <h2 className="font-semibold">Poster maker</h2>
@@ -55,7 +55,6 @@ export function Marketing({ data, busy, propose, go }: PanelProps) {
         <div className="space-y-4">
           <div className="card">
             <h2 className="font-semibold">Share your shop</h2>
-            <p className="text-xs text-muted">Opens each app&apos;s own share screen. You check and post it; nothing is sent for you.</p>
             <div className="mt-2 flex flex-wrap gap-2">
               {shareLinks(data.exports.social, data.storeUrl).map(([name, href]) => <a key={name} className="btn-quiet text-xs" href={href} target="_blank" rel="noreferrer">{name}</a>)}
               <button className="btn-quiet text-xs" onClick={() => { if (navigator.share) void navigator.share({ text: data.exports!.social }).catch(() => {}); else void navigator.clipboard.writeText(data.exports!.social); }}>More apps</button>
@@ -64,7 +63,13 @@ export function Marketing({ data, busy, propose, go }: PanelProps) {
           <Writer data={data} busy={busy} propose={propose} />
           <Export title="WhatsApp price list" text={data.exports.whatsapp} link={`https://wa.me/?text=${encodeURIComponent(data.exports.whatsapp)}`} />
           <Export title="Hindi message" text={data.exports.hindi} link={`https://wa.me/?text=${encodeURIComponent(data.exports.hindi)}`} />
-          <Export title="Instagram and Facebook caption" text={data.exports.social} />
+          <div className="card">
+            <h2 className="font-semibold">Print for your counter</h2>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <a className="btn-quiet text-xs" href="/app/print?doc=pricelist" target="_blank">Price list (A4)</a>
+              <a className="btn-quiet text-xs" href="/app/print?doc=card" target="_blank">QR stand card</a>
+            </div>
+          </div>
         </div>
       </div>
     </>
@@ -90,9 +95,9 @@ function Writer({ data, busy, propose }: Pick<PanelProps, "data" | "busy" | "pro
   return (
     <div className="card">
       <h2 className="font-semibold">AI writer</h2>
-      {!data.model ? <p className="mt-1 text-sm text-muted">No AI model is connected. The ready messages below work without one.</p> : (
+      {!data.model ? <p className="mt-1 text-sm text-muted">Needs an AI model. The ready-made messages below work without one.</p> : (
         <>
-          <p className="text-xs text-muted">Unproven claims and unlisted prices are filtered out. Read every word before you post it.</p>
+          <p className="text-xs text-muted">Check every word before you post it.</p>
           <div className="mt-2 flex flex-wrap gap-2">
             <select className="field w-auto" aria-label="What to write" value={kind} onChange={(e) => { setKind(e.target.value as typeof kind); setResult(null); }}>{KINDS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
             {kind === "description" && <select className="field w-auto" aria-label="Product to describe" value={product?.id ?? ""} onChange={(e) => { setProductId(e.target.value); setResult(null); }}>{data.passport.products.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>}
@@ -101,7 +106,7 @@ function Writer({ data, busy, propose }: Pick<PanelProps, "data" | "busy" | "pro
         </>
       )}
       {status && <p role="status" className="mt-2 text-sm">{status}</p>}
-      {result && result.blocked > 0 && <p className="mt-2 text-xs text-muted">{result.blocked} draft(s) blocked by the claim filter.</p>}
+      {result && result.blocked > 0 && <p className="mt-2 text-xs text-muted">{result.blocked} option{result.blocked === 1 ? "" : "s"} removed for claims or prices we cannot back up.</p>}
       <ul className="mt-2 space-y-2">
         {result?.options.map((text) => (
           <li key={text} className="whitespace-pre-wrap rounded-xl bg-soft p-2 text-sm">{text}

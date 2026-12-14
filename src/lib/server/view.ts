@@ -1,9 +1,7 @@
 import "server-only";
 import { draftPassport, missingForPublish, toPublicRecord } from "../actions.ts";
 import { imageModelName } from "../ai-images.ts";
-import { checklist, RULES_REVIEWED } from "../compliance.ts";
 import { hindiText, marketplaceCsv, ondcStyleCatalogue, ordersCsv, socialCaption, whatsappText } from "../exports.ts";
-import { findBreak } from "../ledger.ts";
 import { channelsFor } from "../channels.ts";
 import { modelName } from "../llm.ts";
 import type { Workspace } from "../schema.ts";
@@ -27,12 +25,8 @@ export function view(ws: Workspace, origin: string) {
     model: modelName(ws.id),
     imageModel: imageModelName(),
     progress: ws.progress ?? {},
-    sandbox: ws.sandbox ?? {},
     media: ws.media ?? [],
-    checklist: checklist(ws.passport.business),
-    rulesReviewed: RULES_REVIEWED,
     missing: missingForPublish(draft),
-    ledgerBrokenAt: findBreak(ws.ledger),
     exports: record ? {
       whatsapp: whatsappText(record, storeUrl),
       social: socialCaption(record, storeUrl),

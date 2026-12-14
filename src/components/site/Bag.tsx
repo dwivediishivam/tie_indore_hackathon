@@ -62,7 +62,6 @@ export function Bag({ record, qty, change, clear, close, preview, color }: {
           </ul>
           {placed && (
             <div role="status" className="mt-3 rounded-2xl bg-soft p-4 text-sm">
-              {placed.method === "simulated" && <p>Test payment of ₹{placed.total.toLocaleString("en-IN")} recorded. No money was moved.</p>}
               {placed.method === "whatsapp" && placed.whatsapp && <>
                 <p>Order {placed.ref} for ₹{placed.total.toLocaleString("en-IN")} is noted. <b>Send the message so the seller gets your details.</b></p>
                 <a className={`${button} mt-3 block text-center text-white`} style={{ background: color }} href={placed.whatsapp} target="_blank" rel="noreferrer">Open WhatsApp</a>
@@ -87,7 +86,6 @@ export function Bag({ record, qty, change, clear, close, preview, color }: {
           {b.whatsapp && <button className={`${button} text-white`} style={{ background: color }} disabled={preview || !total || busy} onClick={() => checkout("whatsapp")}>Order on WhatsApp</button>}
           {b.upiId && <button className={`${button} border`} disabled={preview || !total || busy} onClick={() => checkout("upi")}>Pay the seller by UPI</button>}
           {payHost && <button className={`${button} border`} disabled={preview || !total || busy} onClick={() => checkout("link")}>Pay on the seller&apos;s page ({payHost})</button>}
-          <button className="w-full text-xs text-muted underline disabled:opacity-40" disabled={preview || !total || busy} onClick={() => checkout("simulated")}>Try a test checkout (simulated, no money)</button>
           {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
         </div>
       </aside>

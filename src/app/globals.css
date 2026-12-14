@@ -17,11 +17,14 @@
 }
 body { background: #fff; color: var(--color-ink); font-family: var(--font-sans); }
 .font-display { font-stretch: 85%; font-weight: 800; }
+@layer base {
+  .app-shell :focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
+}
 @layer components {
-  .card { @apply rounded-md border-[1.5px] border-neutral-300 bg-white p-4; }
-  .btn { @apply inline-flex items-center justify-center rounded-[4px] bg-brand px-4 py-2 text-sm font-bold text-white transition hover:bg-deep disabled:opacity-40; }
-  .btn-quiet { @apply inline-flex items-center justify-center rounded-[4px] border-[1.5px] border-ink/40 bg-white px-3 py-2 text-sm font-semibold transition hover:border-ink disabled:opacity-40; }
-  .field { @apply w-full rounded-[4px] border-[1.5px] border-neutral-300 bg-white px-3 py-2 text-sm; }
+  .card { @apply rounded-xl border border-neutral-200 bg-white p-4 shadow-xs; }
+  .btn { @apply inline-flex items-center justify-center gap-1.5 rounded-lg border border-transparent bg-brand px-4 py-2 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-deep disabled:cursor-not-allowed disabled:opacity-50; }
+  .btn-quiet { @apply inline-flex items-center justify-center gap-1.5 rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm font-medium shadow-xs transition-colors hover:border-neutral-400 hover:bg-paper disabled:cursor-not-allowed disabled:opacity-50; }
+  .field { @apply w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm shadow-xs transition-colors placeholder:text-neutral-500 focus:border-brand focus:ring-3 focus:ring-brand/20 focus:outline-hidden; }
 }
 
 @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }

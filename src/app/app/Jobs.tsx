@@ -20,9 +20,9 @@ export function Jobs({ data }: { data: WorkspaceView }) {
   const active = data.jobs.filter(jobActive);
   if (!active.length) return null;
   return (
-    <section aria-label="Laptop jobs" className="rounded-2xl border border-neutral-200 bg-white p-3 shadow-sm">
+    <section aria-label="Laptop jobs" className="rounded-xl border border-neutral-200 bg-white p-3">
       <h2 className="text-sm font-semibold">Working on Amazon</h2>
-      <ul className="mt-1 divide-y">
+      <ul className="mt-1 divide-y divide-neutral-100">
         {active.map((job) => {
           const product = data.passport.products.find((p) => p.id === job.productId)?.name;
           const [label, tone] = STATUS[job.status];
@@ -30,7 +30,7 @@ export function Jobs({ data }: { data: WorkspaceView }) {
             <li key={job.id} className="py-2 text-sm">
               <p className="flex items-start gap-2">
                 <span className="min-w-0 flex-1 font-medium [overflow-wrap:anywhere]">{KIND[job.kind]}{product && <span className="text-muted"> · {product}</span>}</span>
-                <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ${tone}`}>{label}</span>
+                <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium ${tone}`}>{label}</span>
               </p>
               {job.steps.length > 0 && <p className="mt-0.5 text-xs text-muted [overflow-wrap:anywhere]">{job.steps.at(-1)!.text}</p>}
               {job.status === "queued" && <p className="mt-1 text-xs text-muted">Waiting for the shop&apos;s computer; sent again with your next approval or chat message.</p>}

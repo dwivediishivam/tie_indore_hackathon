@@ -1,5 +1,5 @@
 const TONES = {
-  LIVE: "bg-[#1b7f4b]", SANDBOX: "bg-[#6b3fa0]", EXPORT: "bg-[#1f5fad]", NEXT: "bg-[#6b6b6b]",
+  LIVE: "bg-[#1b7f4b]", EXPORT: "bg-[#1f5fad]", NEXT: "bg-[#6b6b6b]",
 } as const;
 
 export const Chip = ({ kind }: { kind: keyof typeof TONES }) => (

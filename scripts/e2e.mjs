@@ -52,7 +52,7 @@ check("approved price updates record", ws.published.record.products[0].price ===
 check("storefront shows new price", (await anon(`/s/${slug}`)).text.includes("120"));
 check("all exports show new price", ws.exports.whatsapp.includes("₹120") && ws.exports.social.includes("₹120") && ws.exports.ondc.includes("120.00") && ws.exports.csv.includes('"120"'));
 check("replayed approval rejected", (await owner("/api/decision", { proposalId: pid, approved: true })).status === 409);
-check("ledger intact", ws.ledgerBrokenAt === null);
+check("ledger entries link in order", ws.ledger.length > 0 && ws.ledger.every((e, i) => i === 0 || e.prevHash === ws.ledger[i - 1].hash));
 
 check("current record passes", (await anon("/api/verify", ws.published)).json.current === true);
 const stale = (await anon("/api/verify", oldRecord)).json;
@@ -118,17 +118,13 @@ ws = await approve();
 check("photo, original and cover are in the signed record", ws.published.record.products[0].photo === styled && ws.published.record.products[0].original === raw.json.path && ws.published.record.banner === raw.json.path);
 check("website labels the AI photo", (await anon(`/s/${slug}`)).text.includes("AI-styled photo"));
 
-// Demo shop and sandbox connectors.
+// Demo shop.
 const guest = client(); await guest("/api/workspace");
 const demo = await guest("/api/demo", {});
 check("demo shop arrives as a preview, not live", demo.status === 200 && demo.json.pending && demo.json.published === null);
 const demoLive = (await guest("/api/decision", { proposalId: demo.json.pending.id, approved: true })).json;
 check("demo shop publishes with six photographed products", demoLive.published?.record.products.filter((p) => p.photo && p.original).length === 6);
 check("demo cannot overwrite a shop that has products", (await owner("/api/demo", {})).status === 409);
-const joined = (await guest("/api/connect", { channelId: "ondc", on: true })).json;
-check("sandbox connector switches on privately", joined.sandbox.ondc && !(await anon(`/api/record/${demoLive.slug}`)).text.includes("sandbox"));
-check("sandbox connector switches off", !(await guest("/api/connect", { channelId: "ondc", on: false })).json.sandbox.ondc);
-check("unknown connector rejected", (await guest("/api/connect", { channelId: "nope", on: true })).status === 400);
 const demoPicture = demoLive.published.record.banner;
 await guest("/api/session", { action: "delete", confirm: "DELETE" });
 check("deleting a workspace removes its pictures", (await get(base + demoPicture, { cache: "no-store" })).status === 404);

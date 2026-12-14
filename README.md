@@ -36,7 +36,7 @@ The demo is a **fictional** block-print studio in Bagh, a town in Dhar district,
 2. Type `Saree ka price 2600 karo` and apply. Then ask `Bagh print table runner 650 rupees per piece add karo`.
 3. Press 📷, upload any product photo, pick the product and a scene, press **Make studio photo**, compare, then use it.
 4. **Open site**: open a product, drag the slider to compare it with the **Original photo**, add it to the bag and order on WhatsApp. The order appears under **Orders**.
-5. Visit **Marketing** (posters, AI writer), **Money & banking**, **Connections**, **Compliance**, **Documents**.
+5. Visit **Marketing** (posters, AI writer, printable price list and QR card), **Orders & payments** (orders, UPI ID, payment link) and **Connections**. **Clear chat** starts a fresh conversation; **Your data** has the recovery key and "Delete shop and start over".
 6. On the shop, choose **Check it yourself**, press **Verify**, then **Tamper test** and **Verify** again.
 
 Or start from nothing: `Meri Maheshwar mein handloom ki dukaan hai, naam Narmada Weaves hai`.
@@ -55,12 +55,10 @@ Or start from nothing: `Meri Maheshwar mein handloom ki dukaan hai, naam Narmada
 | Orders, order slips, sales summary, order CSV | Live |
 | WhatsApp order message | Live link; the buyer presses send |
 | UPI intent to the seller's own ID; seller's own payment page | Live links; **no real payment tested**; payments cannot be confirmed |
-| Test checkout | Simulated |
-| Price list, counter QR card, business profile (print or PDF) | Live; self-declared, not official forms |
-| Compliance checklist with sources (reviewed 30 Nov 2026) | Guidance only |
+| Price list and counter QR card (print or PDF), from Marketing | Live; self-declared, not official forms |
 | Signed public record, tamper check, hash-linked change log | Live |
 | Amazon Seller Central from the chat: "Mera Amazon store jodo" imports the listings; approved price, stock, title and description changes, and "<product> Amazon par daalo <barcode>", run in a Chrome on the team laptop. Only the demo SKU, never above its MRP; the chat shows the result and a screenshot | Tested end to end with the fake connector. **Not yet run against the real account from the web** |
-| 39 other connections (marketplaces, marketing, payments, delivery, government, finance, accounting) | **Sandbox placeholders: nothing is sent.** Readiness, official links and some export files are real |
+| 39 other connections (marketplaces, marketing, payments, delivery, government, finance, accounting) | **Placeholders: nothing is sent.** Readiness, official links and some export files are real |
 | Marketplace product CSV and ONDC-style catalogue | Export files; not validated against any partner's schema |
 | Voice input | Uses the browser's speech service; **not tested** |
 | ONDC, marketplace (including Amazon's own API), bank, courier, gateway or government APIs | Not built |
