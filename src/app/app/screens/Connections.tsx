@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Bot, Circle, CircleCheck, Download, ExternalLink, Globe, type LucideIcon, PhoneCall, Search } from "lucide-react";
+import { ArrowRight, Bot, Circle, CircleCheck, Clapperboard, Download, ExternalLink, Globe, ImagePlus, type LucideIcon, PhoneCall, Search } from "lucide-react";
 import { useState } from "react";
 import { Badge, Button, buttonClass, Chip, Field, Input, PageHeader, Select } from "@/components/ui";
 import { Dialog } from "@/components/ui/dialog";
@@ -82,7 +82,7 @@ export function Connections({ data, busy, call, go }: PanelProps) {
   );
 }
 
-const OWN_ICONS: Record<string, LucideIcon> = { "website-assistant": Bot, "call-assistant": PhoneCall, "global-number": Globe };
+const OWN_ICONS: Record<string, LucideIcon> = { "website-assistant": Bot, "call-assistant": PhoneCall, "photo-generator": ImagePlus, "video-generator": Clapperboard, "global-number": Globe };
 
 function Logo({ id, name }: { id: string; name: string }) {
   const Icon = OWN_ICONS[id];

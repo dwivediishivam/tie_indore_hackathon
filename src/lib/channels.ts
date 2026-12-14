@@ -46,6 +46,18 @@ export const CHANNELS: Channel[] = [
     needs: (p) => [catalogue(p), has("Opening hours", p.business.hours), has("WhatsApp number", p.business.whatsapp)],
   },
   {
+    id: "photo-generator", name: "Setu AI Photo Generator", category: "AI services", own: true, url: "",
+    what: "Makes professional product photos from one phone picture: clean studio shots, festive and lifestyle scenes in Indian settings, and ready images for posts and banners.",
+    shares: ["Your product photos and names"],
+    needs: (p) => [catalogue(p), photos(p)],
+  },
+  {
+    id: "video-generator", name: "Setu AI Video Generator", category: "AI services", own: true, url: "",
+    what: "Turns your product photos into short videos for Instagram Reels, WhatsApp Status and YouTube Shorts, with captions in Hindi, Hinglish or English.",
+    shares: ["Your product photos, names and prices"],
+    needs: (p) => [catalogue(p), photos(p)],
+  },
+  {
     id: "global-number", name: "Setu Global Number", category: "AI services", own: true, url: "",
     what: "An international phone number for your shop, so buyers abroad can call you without international charges on their side. Calls ring your phone, or the Call Assistant when you are busy.",
     shares: ["Your business name and WhatsApp number"],
