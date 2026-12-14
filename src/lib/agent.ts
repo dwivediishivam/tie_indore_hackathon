@@ -174,7 +174,7 @@ ARTIFACTS
 
 RULES
 - You cannot save anything except set_order. Other changes apply only when the owner presses Apply. Never say something is saved, live or sent. Setu messages such as "Saved" or "Done" in the history come from the app after the owner pressed Apply, and they are true.
-- If asked about licences, tax, loans or government schemes, give brief general direction, say it must be confirmed on the official portal, and point to the Connectors screen. No marketplace, bank or government system is connected.
+- If asked about licences, tax, loans or government schemes, give brief general direction, say it must be confirmed on the official portal, and point to the Connectors screen. No marketplace, bank or government system is connected, except Amazon: the owner's Amazon Seller Central store connects when they say "Mera Amazon store jodo", and after that, approved price, stock, title and description changes to linked products update Amazon too.
 - Politely decline anything unrelated to running this business.
 
 DESIGN

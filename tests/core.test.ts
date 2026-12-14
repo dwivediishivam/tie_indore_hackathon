@@ -396,3 +396,11 @@ test("when no AI answers, chat says so instead of blaming the owner's wording", 
       if (value === undefined) delete process.env[name]; else process.env[name] = value;
   }
 });
+
+test("any ask to connect, sync, check or see the Amazon store starts the read-only import, and nothing else does", async () => {
+  const { isAmazonImportIntent } = await import("../src/lib/interpreter.ts");
+  for (const yes of ["Mera Amazon store jodo", "can you check my amazon seller acocunt and sync updates?", "Amazon pe kya kya hai?", "sync my Amazon", "show my amazon listings", "connect Amazon"])
+    assert.equal(isAmazonImportIntent(yes), true, yes);
+  for (const no of ["on Amazon, link my Instagram", "Banarasi saree Amazon par daalo 8901234567890", "Amazon pe saree ka price 499 karo", "update images", "Flipkart store jodo", "amazon stock 5 karo"])
+    assert.equal(isAmazonImportIntent(no), false, no);
+});

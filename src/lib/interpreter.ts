@@ -181,14 +181,16 @@ export function interpret(message: string, passport: Passport): Interpretation {
   return { commands: [] };
 }
 
-/** "Mera Amazon store jodo" and close variants: a read-only catalogue import, never a listing of one product. */
+/** Asking to connect, sync, check or see the Amazon store: a read-only catalogue import, never a listing or a change. */
 export function isAmazonImportIntent(text: string): boolean {
-  // Punctuation is kept, so "on Amazon, link my Instagram" never ties the verb to Amazon.
   const m = text.toLowerCase().replace(/\s+/g, " ");
-  return (/\bamazon(?: (?:store|account|seller central|seller|se(?: (?:products?|listings?|saman|maal))?))? (?:ko )?(?:jodo|jod do|joddo|connect|link|import|sync)\b/.test(m)
-    || /\b(?:connect|link|import|sync) (?:my |mera )?amazon\b/.test(m)) && !/\d{8}/.test(m);
+  // A barcode means listing one product; a price, stock or title with a number is an edit that reaches Amazon after Apply.
+  if (LISTING.test(m) || /\d{8}/.test(m) || (/\b(price|daam|stock|title|quantity)\b/.test(m) && /\d/.test(m))) return false;
+  // Clause by clause, so "on Amazon, link my Instagram" never ties the verb to Amazon.
+  return m.split(/[,.;!?]/).some((clause) => /\bamazon\b/.test(clause) && AMAZON_ASK.test(clause));
 }
 
+const AMAZON_ASK = /\b(jodo|jod do|joddo|connect|link|import|sync|check|dekho|dikhao|show|listings?|products?|saman|maal|kya|kaun|kaunse|what|which|status|updates?|refresh)\b/;
 const LISTING = /\b(?:amazon\s+(?:par|pe|per|on)\s+(?:daalo|dalo|daal do|dal do|daliye|list karo|lagao|bhejo)|list (?:it )?on amazon)\b/i;
 // Words that never name a product, so "stock 450 karo" in a one-product shop is unambiguous.
 const FILLER = /\b(ka|ki|ke|ko|ab|abhi|karo|kar|do|kardo|hai|please|set|update|change|the|to|is|of|product|item|iska|iski|iske|isko)\b/g;
