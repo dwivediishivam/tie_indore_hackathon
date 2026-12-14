@@ -20,6 +20,12 @@ export const KINDS = ["handicraft_textile", "food_manufacturer", "other_goods"] 
 export const THEMES_LIST = ["madder", "indigo", "ink", "red", "saffron", "green", "blue"] as const;
 export const TEMPLATES = ["heritage", "bazaar", "gallery"] as const;
 
+export const FONT_STYLES = ["craft", "modern", "friendly", "elegant"] as const;
+export const MOTIFS = ["buta", "plain"] as const;
+const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/, "Use a colour code such as #8e1f1b");
+/** A shop's own look, usually proposed by the AI. palette() in themes.ts darkens colours that would be hard to read. */
+export const brandSchema = z.strictObject({ name: text(40), main: hex, deep: hex, accent: hex, paper: hex, fonts: z.enum(FONT_STYLES), motif: z.enum(MOTIFS) });
+
 export const businessSchema = z.object({
   name: text(80),
   ownerName: text(80),
@@ -45,6 +51,7 @@ export const businessSchema = z.object({
   hours: text(60),
   deliveryArea: text(120),
   paymentLink: z.string().trim().max(200).refine(isPaymentLink, `Use an https payment page from: ${PAYMENT_HOSTS.join(", ")}`),
+  brand: brandSchema,
 }).partial();
 
 export const price = z.number().positive().max(1_000_000);
@@ -107,7 +114,7 @@ export interface Passport {
 }
 
 export const PUBLIC_FIELDS = ["name", "description", "tagline", "theme", "template", "headline", "story", "announcement", "kind", "city", "state",
-  "whatsapp", "upiId", "fssaiNumber", "gstin", "address", "hours", "deliveryArea", "paymentLink"] as const;
+  "whatsapp", "upiId", "fssaiNumber", "gstin", "address", "hours", "deliveryArea", "paymentLink", "brand"] as const;
 
 /** What gets signed and shown publicly. Owner name, turnover and tax answers stay private. */
 export interface PublicRecord extends Omit<Passport, "business"> {
@@ -169,7 +176,7 @@ export interface ChatMessage {
   /** Quick replies offered under an assistant message. */
   suggestions?: string[];
   /** A button that takes the owner to the right screen. */
-  action?: "photos" | "banner" | "website" | "publish" | "share";
+  action?: "photos" | "banner" | "website" | "publish" | "share" | "products" | "orders" | "connectors" | "data";
 }
 
 export interface Workspace {

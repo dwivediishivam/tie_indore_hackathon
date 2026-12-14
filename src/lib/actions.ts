@@ -8,6 +8,7 @@ import { ActionError } from "./errors.ts";
 export { ActionError };
 
 const FIELD_LABELS: Record<string, string> = {
+  brand: "Brand kit",
   name: "Business name", tagline: "Tagline", theme: "Colour palette", template: "Website design", headline: "Website headline",
   story: "Our story", announcement: "Announcement bar", ownerName: "Owner name (private)", kind: "Business type", description: "Short description",
   city: "Town or city", state: "State", whatsapp: "WhatsApp number (public)", upiId: "UPI ID (public)",
@@ -18,7 +19,8 @@ const FIELD_LABELS: Record<string, string> = {
 };
 
 const KIND_NAMES: Record<string, string> = { handicraft_textile: "Handicraft or textiles", food_manufacturer: "Food products", other_goods: "Other goods" };
-const show = (v: unknown, key?: string) => (v === undefined ? "not set" : typeof v === "boolean" ? (v ? "yes" : "no") : key === "kind" ? KIND_NAMES[String(v)] : String(v));
+const show = (v: unknown, key?: string) => (v === undefined ? "not set" : typeof v === "boolean" ? (v ? "yes" : "no") : key === "kind" ? KIND_NAMES[String(v)]
+  : key === "brand" ? (v as { name: string }).name : String(v));
 const rupees = (n: number) => `₹${n.toLocaleString("en-IN")}`;
 const stockOf = (p: { inStock: boolean; quantity?: number }) => (p.quantity ? `${p.quantity} in stock` : p.inStock ? "in stock" : "out of stock");
 
@@ -43,6 +45,11 @@ export function apply(passport: Passport, commands: Command[]): { passport: Pass
           if (before === v) continue;
           changes.push({ label: FIELD_LABELS[k] ?? k, before: show(before, k), after: show(v, k) });
           (next.business as Record<string, unknown>)[k] = v;
+        }
+        // Picking a preset colour replaces the brand kit.
+        if (c.fields.theme && !c.fields.brand && next.business.brand) {
+          changes.push({ label: FIELD_LABELS.brand, before: show(next.business.brand, "brand"), after: "preset colours" });
+          delete next.business.brand;
         }
         break;
       case "add_product": {

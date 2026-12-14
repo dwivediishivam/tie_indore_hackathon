@@ -1,9 +1,9 @@
 "use client";
 
+import QRCode from "qrcode";
 import { useEffect, useRef, useState } from "react";
-import { shareLinks } from "@/lib/exports";
 import { drawPoster, HEADLINES, LAYOUTS, SIZES, type Headline, type Layout, type Size } from "../poster";
-import { CopyButton, Export, Header, post, type PanelProps } from "../shared";
+import { CopyButton, Header, post, type PanelProps } from "../shared";
 
 export function Marketing({ data, busy, propose, go }: PanelProps) {
   const record = data.published?.record;
@@ -12,6 +12,8 @@ export function Marketing({ data, busy, propose, go }: PanelProps) {
   const [layout, setLayout] = useState<Layout>("magazine");
   const [headline, setHeadline] = useState<Headline>("new");
   const [error, setError] = useState("");
+  const [hindi, setHindi] = useState(false);
+  const [qr, setQr] = useState("");
   const canvas = useRef<HTMLCanvasElement>(null);
   const product = record?.products.find((p) => p.id === productId) ?? record?.products[0];
 
@@ -28,18 +30,42 @@ export function Marketing({ data, busy, propose, go }: PanelProps) {
     }).catch(() => !stale && setError("Could not draw this poster."));
     return () => { stale = true; };
   }, [record, product, size, layout, headline, data.storeUrl]);
+  useEffect(() => { if (record) void QRCode.toDataURL(data.storeUrl, { width: 600, margin: 2 }).then(setQr); }, [record, data.storeUrl]);
 
   if (!record || !product || !data.exports) return (
-    <><Header title="Marketing">Posters, messages and printouts made from your live website.</Header>
-      <div className="card"><p className="text-sm">Publish your website first.</p><button className="btn mt-3" onClick={() => go("website")}>Go to website</button></div></>
+    <><Header title="Marketing">Share your shop, make posters and send ready messages.</Header>
+      <div className="card max-w-2xl">
+        <h2 className="font-semibold">Put your website live to start sharing</h2>
+        <p className="mt-1 text-sm text-muted">Once it is live you get a link and QR code to share, posters for every product, ready WhatsApp messages in English and Hindi, and a printable price list.</p>
+        <p className="mt-3 text-sm">{data.missing.length ? `Still needed: ${data.missing.join(", ")}.` : "Everything needed is here."}</p>
+        {data.missing.length
+          ? <button className="btn mt-3" onClick={() => go("build")}>Finish in chat</button>
+          : <button className="btn mt-3" disabled={busy || Boolean(data.pending)} onClick={() => propose([{ type: "publish" }], true)}>Publish website</button>}
+      </div></>
   );
+  const message = hindi ? data.exports.hindi : data.exports.whatsapp;
   const select = "field w-auto";
+  const whatsapp = (text: string) => `https://wa.me/?text=${encodeURIComponent(text)}`;
   return (
     <>
-      <Header title="Marketing">Posters, messages and printouts made from your live website.</Header>
-      <div className="grid gap-4 xl:grid-cols-2">
+      <Header title="Marketing">Share your shop, make posters and send ready messages.</Header>
+      <div className="card flex flex-wrap items-center gap-4">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {qr && <img src={qr} alt="QR code for your website" className="size-24 rounded-lg border border-neutral-200" />}
+        <div className="min-w-0 flex-1">
+          <h2 className="font-semibold">Share your shop</h2>
+          <a href={`/s/${data.slug}`} target="_blank" className="break-all text-sm text-muted underline">{data.storeUrl}</a>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <a className="btn" href={whatsapp(data.exports.social)} target="_blank" rel="noreferrer">Share on WhatsApp</a>
+            <CopyButton text={data.storeUrl} label="Copy link" />
+            {qr && <a className="btn-quiet" download="shop-qr.png" href={qr}>Download QR</a>}
+            <button className="btn-quiet" onClick={() => { if (navigator.share) void navigator.share({ text: data.exports!.social }).catch(() => {}); else void navigator.clipboard.writeText(data.exports!.social); }}>More apps</button>
+          </div>
+        </div>
+      </div>
+      <div className="mt-4 grid gap-4 xl:grid-cols-2">
         <div className="card">
-          <h2 className="font-semibold">Poster maker</h2>
+          <h2 className="font-semibold">Poster</h2>
           <div className="mt-2 flex flex-wrap gap-2">
             <select className={select} aria-label="Product" value={product.id} onChange={(e) => setProductId(e.target.value)}>{record.products.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
             <select className={select} aria-label="Layout" value={layout} onChange={(e) => setLayout(e.target.value as Layout)}>{Object.entries(LAYOUTS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
@@ -54,20 +80,24 @@ export function Marketing({ data, busy, propose, go }: PanelProps) {
         </div>
         <div className="space-y-4">
           <div className="card">
-            <h2 className="font-semibold">Share your shop</h2>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-semibold">Ready message</h2>
+              <div className="flex gap-1 rounded-lg bg-soft p-1 text-xs" role="group" aria-label="Message language">
+                {([["English", false], ["हिंदी", true]] as const).map(([label, value]) => <button key={label} aria-pressed={hindi === value} className={`rounded-md px-3 py-1 font-medium ${hindi === value ? "bg-white shadow-sm" : "text-muted"}`} onClick={() => setHindi(value)}>{label}</button>)}
+              </div>
+            </div>
+            <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap rounded-lg bg-soft p-3 font-sans text-sm">{message}</pre>
             <div className="mt-2 flex flex-wrap gap-2">
-              {shareLinks(data.exports.social, data.storeUrl).map(([name, href]) => <a key={name} className="btn-quiet text-xs" href={href} target="_blank" rel="noreferrer">{name}</a>)}
-              <button className="btn-quiet text-xs" onClick={() => { if (navigator.share) void navigator.share({ text: data.exports!.social }).catch(() => {}); else void navigator.clipboard.writeText(data.exports!.social); }}>More apps</button>
+              <a className="btn" href={whatsapp(message)} target="_blank" rel="noreferrer">Send on WhatsApp</a>
+              <CopyButton text={message} />
             </div>
           </div>
           <Writer data={data} busy={busy} propose={propose} />
-          <Export title="WhatsApp price list" text={data.exports.whatsapp} link={`https://wa.me/?text=${encodeURIComponent(data.exports.whatsapp)}`} />
-          <Export title="Hindi message" text={data.exports.hindi} link={`https://wa.me/?text=${encodeURIComponent(data.exports.hindi)}`} />
           <div className="card">
             <h2 className="font-semibold">Print for your counter</h2>
             <div className="mt-2 flex flex-wrap gap-2">
-              <a className="btn-quiet text-xs" href="/app/print?doc=pricelist" target="_blank">Price list (A4)</a>
-              <a className="btn-quiet text-xs" href="/app/print?doc=card" target="_blank">QR stand card</a>
+              <a className="btn-quiet" href="/app/print?doc=pricelist" target="_blank">Price list (A4)</a>
+              <a className="btn-quiet" href="/app/print?doc=card" target="_blank">QR stand card</a>
             </div>
           </div>
         </div>

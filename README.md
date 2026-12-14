@@ -36,7 +36,7 @@ The demo is a **fictional** block-print studio in Bagh, a town in Dhar district,
 2. Type `Saree ka price 2600 karo` and apply. Then ask `Bagh print table runner 650 rupees per piece add karo`.
 3. Press 📷, upload any product photo, pick the product and a scene, press **Make studio photo**, compare, then use it.
 4. **Open site**: open a product, drag the slider to compare it with the **Original photo**, add it to the bag and order on WhatsApp. The order appears under **Orders**.
-5. Visit **Marketing** (posters, AI writer, printable price list and QR card), **Orders & payments** (orders, UPI ID, payment link) and **Connections**. **Clear chat** starts a fresh conversation; **Your data** has the recovery key and "Delete shop and start over".
+5. Visit **Marketing** (posters, AI writer, printable price list and QR card), **Orders & Payments** (orders, UPI ID, payment link) and **Connectors**. **Clear chat** starts a fresh conversation; **Your Data** has the recovery key and "Delete shop and start over".
 6. On the shop, choose **Check it yourself**, press **Verify**, then **Tamper test** and **Verify** again.
 
 Or start from nothing: `Meri Maheshwar mein handloom ki dukaan hai, naam Narmada Weaves hai`.

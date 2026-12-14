@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { Chip } from "@/components/Chip";
 import type { WorkspaceView } from "@/lib/server/view";
 
 export type ScreenId = "build" | "products" | "website" | "marketing" | "orders" | "connections" | "data";
@@ -14,7 +13,8 @@ export interface PanelProps {
   /** Prepares changes. Nothing is saved until the owner applies the preview. */
   propose: (commands: unknown[], add?: boolean) => Promise<boolean>;
   go: (screen: ScreenId) => void;
-  say: (message: string) => Promise<boolean>;
+  /** Sends a chat message, with photos the owner attached. */
+  say: (message: string, images?: string[]) => Promise<boolean>;
 }
 
 /** For requests that return their own result instead of the workspace. */
@@ -39,20 +39,6 @@ export function CopyButton({ text, label = "Copy" }: { text: string; label?: str
 }
 
 export const downloadHref = (text: string, type = "text/plain") => `data:${type};charset=utf-8,${encodeURIComponent(text)}`;
-
-export function Export({ title, text, link, file }: { title: string; text: string; link?: string; file?: string }) {
-  return (
-    <div className="card">
-      <p className="text-sm"><Chip kind="EXPORT" /> <b>{title}</b></p>
-      <pre className="mt-3 max-h-40 overflow-auto whitespace-pre-wrap rounded-lg bg-soft p-3 text-xs leading-relaxed">{text}</pre>
-      <div className="mt-3 flex flex-wrap gap-2">
-        <CopyButton text={text} />
-        {link && <a className="btn-quiet text-xs" href={link} target="_blank" rel="noreferrer">Open in WhatsApp</a>}
-        {file && <a className="btn-quiet text-xs" download={file} href={downloadHref(text)}>Download</a>}
-      </div>
-    </div>
-  );
-}
 
 export function Header({ title, children }: { title: string; children?: React.ReactNode }) {
   return (

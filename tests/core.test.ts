@@ -234,7 +234,8 @@ test("model output is screened before the owner sees it", () => {
     { type: "publish" },
     { type: "delete_everything" },
   ], owner, owner, passport);
-  assert.deepEqual(commands, [{ type: "set_business", fields: { headline: "Printed by hand in Bagh" } }, { type: "add_product", name: "Dupatta", price: 850, unit: "piece" }]);
+  // Photo commands pass the screen; apply() still refuses any path that is not the owner's upload.
+  assert.deepEqual(commands, [{ type: "set_business", fields: { headline: "Printed by hand in Bagh" } }, { type: "add_product", name: "Dupatta", price: 850, unit: "piece" }, { type: "set_banner", banner: pic("a") }]);
   for (const message of ["kya stole khatam hai?", "do not remove the stole"])
     assert.equal(screen([{ type: "remove_product", productId: id }, { type: "set_stock", productId: id, inStock: false }], message, message, passport).commands.length, 0, message);
   assert.equal(screen([{ type: "publish" }], "ok publish my website", "ok publish my website", passport).commands.length, 1);
@@ -272,6 +273,9 @@ test("without a model the chat still prepares clear edits and says so when it ca
   const unknown = await converse("tell me a joke", passport, [], false);
   assert.equal(unknown.commands.length, 0);
   assert.match(unknown.reply, /nothing has changed|did not|try/i);
+  const photo = { path: pic("b"), mediaType: "image/jpeg", data: "" };
+  const placed = await converse("yeh dekho", passport, [], false, undefined, { photos: [photo] });
+  assert.deepEqual(placed.commands, [{ type: "set_photo", productId: passport.products[0].id, photo: pic("b") }]);
 });
 
 test("the reply never claims a change that screening removed", async () => {
@@ -349,4 +353,20 @@ test("with WORKER_URL set, model calls go signed and masked to the Claude Code w
     server.close();
   }
   assert.equal(modelName(), null);
+});
+
+test("a brand kit sets the site's look, stays readable, and a preset colour replaces it", async () => {
+  const { contrast, palette } = await import("../src/lib/themes.ts");
+  const brand = { name: "Sunny namkeen", main: "#ffd54f", deep: "#ffb300", accent: "#fff59d", paper: "#222222", fonts: "friendly" as const, motif: "plain" as const };
+  const look = palette({ brand });
+  assert.ok(contrast(look.main, "#ffffff") >= 4.5 && contrast(look.main, look.paper) >= 4.5);
+  assert.ok(contrast(look.deep, look.paper) >= 7 && contrast(look.accent, look.paper) >= 3);
+  assert.equal(look.paper, "#faf8f4");
+  assert.deepEqual([look.fonts.label, look.motif, palette({}).motif], ["Friendly", "plain", "buta"]);
+  assert.equal(commandSchema.safeParse({ type: "set_business", fields: { brand: { ...brand, main: "yellow" } } }).success, false);
+
+  let ws = run(seeded(), [{ type: "set_business", fields: { brand } }]);
+  assert.equal(ws.published!.record.business.brand?.name, "Sunny namkeen");
+  ws = run(ws, [{ type: "set_business", fields: { theme: "indigo" } }]);
+  assert.equal(ws.passport.business.brand, undefined);
 });

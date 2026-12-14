@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Buta, MotifStrip, motifUrl } from "../motifs";
-import { theme } from "@/lib/themes";
+import { palette } from "@/lib/themes";
 import type { Product, PublicRecord } from "@/lib/schema";
 import { Bag } from "./Bag";
 import { Compare } from "../Compare";
@@ -14,10 +14,10 @@ const outLabel = (p: Product) => (p.quantity === 0 ? "Sold out" : "Out of stock"
 const stockLine = (p: Product) => (p.quantity === undefined ? null : p.quantity <= 10 ? `Only ${p.quantity} left` : `${p.quantity} in stock`);
 
 /* eslint-disable @next/next/no-img-element */
-function Picture({ product, color, className = "" }: { product: Product; color: string; className?: string }) {
+function Picture({ product, color, pattern, className = "" }: { product: Product; color: string; pattern: boolean; className?: string }) {
   return product.photo
     ? <img src={product.photo} alt={product.name} loading="lazy" className={`aspect-square w-full object-cover ${className}`} />
-    : <div className={`grid aspect-square w-full place-items-center p-4 text-center font-display text-xl ${className}`} style={{ backgroundColor: "#efe8da", backgroundImage: motifUrl(`${color}1f`), color }}>{product.name}</div>;
+    : <div className={`grid aspect-square w-full place-items-center p-4 text-center font-display text-xl ${className}`} style={{ backgroundColor: "#efe8da", backgroundImage: pattern ? motifUrl(`${color}1f`) : undefined, color }}>{product.name}</div>;
 }
 
 /** The shop website. The same component renders the public page and the owner's live preview. */
@@ -28,7 +28,8 @@ export function Site({ record, preview = false }: { record: PublicRecord; previe
   const [split, setSplit] = useState(50);
   const [category, setCategory] = useState("All");
   const b = record.business;
-  const t = theme(b.theme);
+  const t = palette(b);
+  const buta = t.motif === "buta";
   const template = b.template ?? "heritage";
   const categories = ["All", ...new Set(record.products.map((p) => p.category).filter((c): c is string => Boolean(c)))];
   const shown = category === "All" || !categories.includes(category) ? record.products : record.products.filter((p) => p.category === category);
@@ -57,17 +58,17 @@ export function Site({ record, preview = false }: { record: PublicRecord; previe
 
   const cta = (
     <div className="flex flex-wrap gap-3">
-      <a href="#shop" className="rounded-full px-6 py-3 text-sm font-semibold text-white" style={{ background: t.main }}>Shop the collection</a>
+      <a href="#shop" className="rounded-full px-6 py-3 text-sm font-semibold" style={template === "bazaar" ? { background: "#fff", color: t.main } : { background: t.main, color: "#fff" }}>Shop the collection</a>
       {b.whatsapp && <a href={`https://wa.me/91${b.whatsapp}`} target="_blank" rel="noreferrer" className="rounded-full border-2 px-6 py-3 text-sm font-semibold" style={{ borderColor: template === "bazaar" ? "#fff" : t.main, color: template === "bazaar" ? "#fff" : t.main }}>Chat on WhatsApp</a>}
     </div>
   );
 
   return (
-    <div className="min-h-screen text-ink" style={{ background: template === "gallery" ? "#fff" : t.paper }}>
+    <div className="min-h-screen text-ink" style={{ background: template === "gallery" ? "#fff" : t.paper, fontFamily: `var(${t.fonts.body}), system-ui, sans-serif`, ["--font-display" as string]: `var(${t.fonts.display}), system-ui, sans-serif` }}>
       {b.announcement && <p className="px-4 py-2 text-center text-xs font-medium text-white" style={{ background: t.deep }}>{b.announcement}</p>}
       <header className="sticky top-0 z-30 border-b border-black/10 backdrop-blur" style={{ background: `${template === "gallery" ? "#ffffff" : t.paper}ee` }}>
         <div className="mx-auto flex max-w-6xl items-center gap-6 px-4 py-3">
-          <a href="#top" className="flex min-w-0 items-center gap-2 font-display text-xl font-semibold" style={{ color: t.main }}><Buta className="size-6 shrink-0" /><span className="truncate">{b.name ?? "Your shop"}</span></a>
+          <a href="#top" className="flex min-w-0 items-center gap-2 font-display text-xl font-semibold" style={{ color: t.main }}>{buta ? <Buta className="size-6 shrink-0" /> : <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-full text-sm font-bold text-white" style={{ background: t.main }}>{(b.name ?? "S").charAt(0).toUpperCase()}</span>}<span className="truncate">{b.name ?? "Your shop"}</span></a>
           <nav className="ml-auto hidden gap-6 text-sm font-medium md:flex" aria-label="Shop sections">
             <a href="#shop">Shop</a>{b.story && <a href="#story">Our story</a>}{record.faq?.length ? <a href="#faq">Questions</a> : null}<a href="#visit">Contact</a>
           </nav>
@@ -79,7 +80,7 @@ export function Site({ record, preview = false }: { record: PublicRecord; previe
         {template === "heritage" && (
           <section className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-10 md:grid-cols-[1.05fr_1fr] md:py-16">
             <div>
-              <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.22em]" style={{ color: t.accent }}><Buta className="size-3" />{[b.city, b.state].filter(Boolean).join(", ") || "Your town"}</p>
+              <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.22em]" style={{ color: t.accent }}>{buta && <Buta className="size-3" />}{[b.city, b.state].filter(Boolean).join(", ") || "Your town"}</p>
               <h1 className="mt-4 font-display text-4xl font-semibold leading-[1.08] sm:text-6xl" style={{ color: t.deep }}>{headline}</h1>
               <p className="mt-5 max-w-md text-base text-black/70">{b.headline ? b.tagline ?? b.description : b.description}</p>
               <div className="mt-7">{cta}</div>
@@ -87,7 +88,7 @@ export function Site({ record, preview = false }: { record: PublicRecord; previe
             <div className="relative mx-auto w-full max-w-md">
               {/* An arched window, as seen in old market fronts. */}
               <div className="overflow-hidden rounded-t-[999px] rounded-b-2xl border-[10px] bg-white shadow-2xl" style={{ borderColor: t.main }}>
-                {cover ? <img src={cover} alt="" className="aspect-[4/5] w-full object-cover" /> : <div className="aspect-[4/5]" style={{ backgroundColor: "#efe8da", backgroundImage: motifUrl(`${t.main}30`) }} />}
+                {cover ? <img src={cover} alt="" className="aspect-[4/5] w-full object-cover" /> : <div className="aspect-[4/5]" style={{ backgroundColor: "#efe8da", backgroundImage: buta ? motifUrl(`${t.main}30`) : undefined }} />}
               </div>
               {record.bannerAi && record.banner && <span className="absolute bottom-4 right-4 rounded-full bg-black/60 px-2 py-0.5 text-[10px] text-white">AI illustration</span>}
             </div>
@@ -112,13 +113,13 @@ export function Site({ record, preview = false }: { record: PublicRecord; previe
             <p className="mt-5 max-w-xl text-black/65">{b.headline ? b.tagline ?? b.description : b.description}</p>
             <div className="mt-6">{cta}</div>
             <div className="mt-10 grid grid-cols-3 gap-2 sm:gap-4">
-              {record.products.slice(0, 3).map((p, i) => <button key={p.id} onClick={() => setOpen(p.id)} className={i === 1 ? "sm:translate-y-6" : ""} aria-label={`View ${p.name}`}><Picture product={p} color={t.main} className="rounded-xl" /></button>)}
+              {record.products.slice(0, 3).map((p, i) => <button key={p.id} onClick={() => setOpen(p.id)} className={i === 1 ? "sm:translate-y-6" : ""} aria-label={`View ${p.name}`}><Picture product={p} color={t.main} pattern={buta} className="rounded-xl" /></button>)}
             </div>
           </section>
         )}
       </div>
 
-      <MotifStrip color={template === "gallery" ? `${t.main}66` : "#fff8ea"} background={template === "gallery" ? undefined : t.main} height={34} />
+      {buta && <MotifStrip color={template === "gallery" ? `${t.main}66` : "#fff8ea"} background={template === "gallery" ? undefined : t.main} height={34} />}
 
       <section id="shop" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-12">
         <div className="flex flex-wrap items-end justify-between gap-4">
@@ -130,7 +131,7 @@ export function Site({ record, preview = false }: { record: PublicRecord; previe
           {shown.map((p) => (
             <li key={p.id} className="group flex flex-col">
               <button className="relative overflow-hidden rounded-2xl bg-white" onClick={() => { setOpen(p.id); }} aria-label={`View ${p.name}`}>
-                <Picture product={p} color={t.main} className="transition duration-500 group-hover:scale-[1.04]" />
+                <Picture product={p} color={t.main} pattern={buta} className="transition duration-500 group-hover:scale-[1.04]" />
                 {p.aiPhoto && <span className="absolute left-2 top-2 rounded-full bg-white/85 px-2 py-0.5 text-[10px] font-semibold">AI-styled photo</span>}
                 {!available(p) && <span className="absolute inset-x-0 bottom-0 bg-black/70 py-1 text-xs font-semibold text-white">{outLabel(p)}</span>}
               </button>
@@ -203,7 +204,7 @@ export function Site({ record, preview = false }: { record: PublicRecord; previe
       </section>
 
       <footer className="text-white" style={{ background: t.deep }}>
-        <MotifStrip color="#ffffff55" height={26} size={24} />
+        {buta && <MotifStrip color="#ffffff55" height={26} size={24} />}
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-5 text-sm">
           <p className="font-display text-lg">{b.name}</p>
           <a href="/" className="text-white/70">Made with Vyapar Setu</a>
@@ -223,7 +224,7 @@ export function Site({ record, preview = false }: { record: PublicRecord; previe
                   </div>
                   <p className="bg-soft px-3 pb-2 text-center text-xs text-muted">Drag the handle to compare with the seller’s original photo.</p>
                 </>
-              ) : <Picture product={product} color={t.main} />}
+              ) : <Picture product={product} color={t.main} pattern={buta} />}
             </div>
             <div className="flex flex-col p-6">
               <button className="self-end rounded-full border px-3 py-1 text-sm" onClick={() => setOpen(null)}>Close</button>

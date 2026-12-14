@@ -15,7 +15,8 @@ const STARTERS = [
 ];
 const ACTIONS: Record<string, [string, ScreenId | null]> = {
   photos: ["Add product photos", null], banner: ["Make a cover picture", "website"], website: ["Edit website design", "website"],
-  publish: ["Publish my website", null], share: ["Share and make posters", "marketing"],
+  publish: ["Publish my website", null], share: ["Share and make posters", "marketing"], products: ["Open products", "products"],
+  orders: ["Open orders", "orders"], connectors: ["Open connectors", "connections"], data: ["Open your data", "data"],
 };
 
 type Recognition = { lang: string; interimResults: boolean; start(): void; stop(): void; onresult: (e: { results: { 0: { 0: { transcript: string } } } }) => void; onend: () => void; onerror: () => void };
@@ -24,6 +25,7 @@ export function Build(props: PanelProps & { error: string; sending: string }) {
   const { data, busy, go, say, call, propose, error, sending } = props;
   const [message, setMessage] = useState("");
   const [tray, setTray] = useState<string[]>([]);
+  const [attached, setAttached] = useState<string[]>([]);
   const [uploadError, setUploadError] = useState("");
   const [demoBusy, setDemoBusy] = useState(false);
   const [view, setView] = useState<"chat" | "preview">("chat");
@@ -55,9 +57,12 @@ export function Build(props: PanelProps & { error: string; sending: string }) {
   }
 
   async function send(text: string) {
-    if (!text.trim() || busy) return;
+    const words = text.trim() || (attached.length ? "Here are my photos." : "");
+    if (!words || busy) return;
+    const photos = attached;
     setMessage("");
-    if (!(await say(text.trim()))) setMessage(text);
+    setAttached([]);
+    if (!(await say(words, photos))) { setMessage(text); setAttached(photos); }
   }
 
   async function loadDemo() {
@@ -100,7 +105,7 @@ export function Build(props: PanelProps & { error: string; sending: string }) {
               <Fragment key={i}>
                 <Bubble mine={m.role === "owner"}>{m.text}</Bubble>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                {m.images?.map((src) => <a key={src} href={src} target="_blank" rel="noreferrer" className="block w-fit max-w-[88%]"><img src={src} alt={m.text} className="max-h-72 rounded-xl border border-neutral-200" /></a>)}
+                {m.images?.map((src) => <a key={src} href={src} target="_blank" rel="noreferrer" className={`block w-fit max-w-[88%] ${m.role === "owner" ? "ml-auto" : ""}`}><img src={src} alt={m.text} className="max-h-72 rounded-xl border border-neutral-200" /></a>)}
               </Fragment>
             ))}
             {sending && <><Bubble mine>{sending}</Bubble><div className="flex w-fit gap-1 rounded-2xl rounded-bl-md bg-soft px-4 py-3.5" role="status" aria-label="Setu is typing">{[0, 1, 2].map((i) => <span key={i} className="size-1.5 animate-pulse rounded-full bg-neutral-500" style={{ animationDelay: `${i * 0.15}s` }} />)}</div></>}
@@ -121,12 +126,25 @@ export function Build(props: PanelProps & { error: string; sending: string }) {
           <div className="space-y-2 border-t border-neutral-200 p-3">
             <ProposalCard data={data} busy={busy} call={call} compact={tray.length > 0} />
             {(error || uploadError) && <p role="alert" className="text-sm text-deep">{error || uploadError}</p>}
+            {attached.length > 0 && (
+              <div className="flex flex-wrap gap-2" aria-label="Photos to send">
+                {attached.map((src) => (
+                  <figure key={src} className="relative">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={src} alt="Photo to send" className="size-16 rounded-lg border border-neutral-200 object-cover" />
+                    <button type="button" aria-label="Remove photo" className="absolute -right-1.5 -top-1.5 grid size-5 place-items-center rounded-full bg-ink text-xs text-white" onClick={() => setAttached((a) => a.filter((x) => x !== src))}>×</button>
+                    {data.imageModel && <button type="button" className="mt-1 block w-full text-center text-[11px] underline" onClick={() => { setAttached((a) => a.filter((x) => x !== src)); setTray((t) => [...t, src]); }}>Studio shot</button>}
+                  </figure>
+                ))}
+                <p className="self-center text-xs text-muted">Say what they are, or just press Send.</p>
+              </div>
+            )}
             <form className="flex items-end gap-2" onSubmit={(e) => { e.preventDefault(); void send(message); }}>
-              <div ref={picker}><UploadButton className="btn-quiet size-11 shrink-0 !p-0 text-lg" onUploaded={(paths) => setTray((t) => [...t, ...paths])} onError={setUploadError}><svg aria-hidden viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 8h4l2-3h6l2 3h4v11H3z" /><circle cx="12" cy="13" r="3.5" /></svg><span className="sr-only">Add product photos</span></UploadButton></div>
+              <div ref={picker}><UploadButton className="btn-quiet size-11 shrink-0 !p-0 text-lg" onUploaded={(paths) => setAttached((a) => [...a, ...paths].slice(0, 4))} onError={setUploadError}><svg aria-hidden viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 8h4l2-3h6l2 3h4v11H3z" /><circle cx="12" cy="13" r="3.5" /></svg><span className="sr-only">Add product photos</span></UploadButton></div>
               <textarea className="field max-h-28 min-h-11 min-w-0 flex-1 resize-none" rows={1} aria-label="Message" maxLength={1500} placeholder="Message Setu…" value={message}
                 onChange={(e) => setMessage(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send(message); } }} />
               {voice && <button type="button" className={`btn-quiet size-11 shrink-0 !p-0 text-lg ${listening ? "border-brand bg-brand/5 text-brand" : ""}`} aria-pressed={listening} title="Voice input uses your browser's speech service, which may send audio to the browser maker" onClick={listen}>{listening ? <span aria-hidden>■</span> : <svg aria-hidden viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>}<span className="sr-only">Voice input</span></button>}
-              <button className="btn h-11 shrink-0" disabled={busy || !message.trim()}>Send</button>
+              <button className="btn h-11 shrink-0" disabled={busy || (!message.trim() && !attached.length)}>Send</button>
             </form>
             <p className="text-xs text-muted">Nothing changes until you press Apply.</p>
           </div>

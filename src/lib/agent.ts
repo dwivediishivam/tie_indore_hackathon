@@ -1,9 +1,9 @@
 import { z } from "zod";
 import { findClaims, textsOf } from "./claims.ts";
 import { interpret, parseBusiness } from "./interpreter.ts";
-import { askModel, modelName, type Turn } from "./llm.ts";
+import { askModel, modelName, type Photo, type Turn } from "./llm.ts";
 import { missingForPublish } from "./actions.ts";
-import { businessSchema, commandSchema, type ChatMessage, type Command, type Passport } from "./schema.ts";
+import { businessSchema, commandSchema, type ChatMessage, type Command, type Order, type Passport } from "./schema.ts";
 
 export interface AgentReply {
   reply: string;
@@ -12,11 +12,19 @@ export interface AgentReply {
   action?: ChatMessage["action"];
   /** True when the language model wrote the draft, so the owner is told to check it. */
   usedModel: boolean;
+  /** Order bookkeeping the owner asked for; it applies at once, outside the website preview. */
+  orderUpdates?: OrderUpdate[];
 }
+
+/** What the chat knows beyond the shop record: photos attached to this message and recent orders. */
+export interface ChatContext { photos?: (Photo & { path: string })[]; orders?: Order[] }
+export type OrderUpdate = z.infer<typeof orderUpdateSchema>;
 
 /** Identity, payment and licence details are read from the owner's own words, never written by a model. */
 export const PROTECTED = ["whatsapp", "upiId", "fssaiNumber", "gstin", "ownerName", "turnoverRupees", "paymentLink"] as const;
-const AI_COMMANDS = ["set_business", "add_product", "set_price", "set_stock", "set_description", "set_category", "remove_product", "set_faq", "publish"];
+const AI_COMMANDS = ["set_business", "add_product", "set_price", "set_stock", "set_description", "set_category", "remove_product", "set_faq", "set_photo", "set_banner", "set_gallery", "publish"];
+const ACTIONS = ["photos", "banner", "website", "publish", "share", "products", "orders", "connectors", "data"] as const;
+const orderUpdateSchema = z.strictObject({ type: z.literal("set_order"), orderId: z.string(), status: z.enum(["new", "accepted", "fulfilled", "cancelled"]).optional(), paid: z.boolean().optional() });
 const SITE_TEXT = ["headline", "story", "announcement", "description", "tagline", "hours", "deliveryArea", "address"] as const;
 
 const westernDigits = (text: string) => text.replace(/[०-९]/g, (d) => String("०१२३४५६७८९".indexOf(d)));
@@ -48,6 +56,7 @@ const asksToPublish = (message: string) => /\b(publish|live|launch|online kar|we
 const KEYS: Record<string, string[]> = {
   add_product: ["name", "price", "unit", "description", "category"], set_price: ["productId", "price"], set_stock: ["productId", "inStock"],
   set_description: ["productId", "description"], set_category: ["productId", "category"], remove_product: ["productId"], set_faq: ["faq"], publish: [],
+  set_photo: ["productId", "photo"], set_banner: ["banner"], set_gallery: ["gallery"],
 };
 const BUSINESS_KEYS = Object.keys(businessSchema.shape);
 
@@ -122,7 +131,7 @@ const SIMPLE = ["set_price", "set_stock", "set_name", "list_on_amazon", "remove_
 const NOTHING_PREPARED = "I have not prepared any change yet.";
 const SAFE_REPLY = "I have prepared that change. Check the preview and apply it if it looks right.";
 
-function systemPrompt(passport: Passport, published: boolean) {
+function systemPrompt(passport: Passport, published: boolean, { photos = [], orders = [] }: ChatContext) {
   const b = passport.business;
   const state = {
     business: Object.fromEntries(Object.entries(b).filter(([k]) => !(PROTECTED as readonly string[]).includes(k))),
@@ -130,6 +139,9 @@ function systemPrompt(passport: Passport, published: boolean) {
     products: passport.products.map((p) => ({ id: p.id, name: p.name, price: p.price, unit: p.unit, inStock: p.inStock, category: p.category, hasPhoto: Boolean(p.photo), hasDescription: Boolean(p.description) })),
     hasCoverPicture: Boolean(passport.banner), faqCount: passport.faq?.length ?? 0,
     missingBeforePublish: missingForPublish(passport), websiteIsLive: published,
+    cover: passport.banner ?? null, gallery: passport.gallery ?? [],
+    attachedPhotos: photos.map((p, i) => ({ photo: i + 1, path: p.path })),
+    recentOrders: orders.slice(0, 10).map((o) => ({ id: o.id, at: o.at.slice(0, 16), items: o.items.map((i) => `${i.qty} × ${i.name}`).join(", "), total: o.total, status: o.status, paid: o.paid })),
   };
   return `You are Setu, a warm, sharp assistant who builds a small Indian business's online shop through conversation.
 Reply ONLY as JSON: {"reply": string, "commands": [], "suggestions": [], "action": null}.
@@ -138,16 +150,27 @@ HOW TO TALK
 - Match the owner's language (English, Hindi or Hinglish). Short, friendly, plain words. At most 70 words. No markdown.
 - Move the shop forward: say what you prepared, then ask ONE next question. Order when things are missing: business name, what they sell, town or city, WhatsApp number, products with price and pack or size, product photos, website words, design and colour, publish.
 - "suggestions": up to 3 very short replies the owner might tap next, written as the owner would say them. Never put invented prices, names or numbers in suggestions.
-- "action": null, or one of "photos" (upload or restyle product photos), "banner" (make a cover picture), "website" (change design or text), "publish", "share" (posters and sharing).
-- You cannot save anything. Changes apply only when the owner presses Apply. Never say something is saved, live or sent.
-- If asked about licences, tax, loans or government schemes, give brief general direction, say it must be confirmed on the official portal, and point to the Connections screen. No marketplace, bank or government system is connected.
+- "action": null, or one of "photos" (upload more photos), "banner" (make an AI cover picture), "website" (design and words), "publish", "share" (posters, messages, printouts), "products" (products and studio photos), "orders" (orders, UPI and payment link), "connectors" (marketplaces and other services), "data" (recovery key, download, delete). Do everything you can in chat; use an action only when the owner must see or do something on that screen. An action shows the owner a button to open the screen, so do not say you opened it.
+
+PHOTOS
+- "attachedPhotos" are the photos sent with this message, shown to you in the same order. Put each photo that shows a product on that product with set_photo. A wide shot of the shop, workshop or several products can become the cover (set_banner) when there is no cover or the owner asks; other extra pictures go in the gallery. If you cannot see a photo or cannot tell which product it shows, ask. Say what you placed where.
+
+ORDERS
+- Answer questions about orders from "recentOrders" (how many, totals, what to pack, unpaid). When the owner says an order was accepted, sent, delivered, cancelled or paid, use set_order. Use only ids from recentOrders.
+- You cannot save anything. Changes apply only when the owner presses Apply. Never say something is saved, live or sent. Setu messages such as "Saved" or "Done" in the history come from the app after the owner pressed Apply, and they are true.
+- If asked about licences, tax, loans or government schemes, give brief general direction, say it must be confirmed on the official portal, and point to the Connectors screen. No marketplace, bank or government system is connected.
 - Politely decline anything unrelated to running this business.
 
+DESIGN
+- When the owner asks for a design, brand, colours, fonts or a new look, propose set_business with "brand" (and "template" if the layout should change), made for this shop: its trade, town and words. Block print or handloom: craft fonts, buta motif, earthy dyes. Food: friendly fonts, warm appetising colours, plain motif. Modern goods: modern fonts, plain motif. "main" carries white button text, so make it dark enough; "paper" is a very light background; "deep" is darker than "main" for headings; "accent" is a contrasting highlight. Do not reuse the same colours for every shop.
+
 COMMANDS (only these; each is a separate item in "commands", and set_faq never goes inside set_business)
-{"type":"set_business","fields":{...}} optional fields: name, kind ("handicraft_textile"|"food_manufacturer"|"other_goods"), description, tagline (max 90), headline (max 90), story (max 900), announcement (max 140), city, state, address, hours, deliveryArea, theme ("madder"|"indigo"|"ink"|"red"|"saffron"|"green"|"blue"), template ("heritage" classic craft look | "bazaar" bold and colourful | "gallery" minimal, photo first), sellsOnMarketplaces, sellsOutsideState, prepackaged
+{"type":"set_business","fields":{...}} optional fields: name, kind ("handicraft_textile"|"food_manufacturer"|"other_goods"), description, tagline (max 90), headline (max 90), story (max 900), announcement (max 140), city, state, address, hours, deliveryArea, theme ("madder"|"indigo"|"ink"|"red"|"saffron"|"green"|"blue"), template ("heritage" classic craft look | "bazaar" bold and colourful | "gallery" minimal, photo first), brand (the shop's own look: {"name": 2-3 words, "main", "deep", "accent", "paper": "#rrggbb", "fonts": "craft"|"modern"|"friendly"|"elegant", "motif": "buta" block-print pattern | "plain"}), sellsOnMarketplaces, sellsOutsideState, prepackaged
 {"type":"add_product","name","price","unit","category","description"}
 {"type":"set_price","productId","price"} {"type":"set_stock","productId","inStock"} {"type":"set_description","productId","description"} {"type":"set_category","productId","category"} {"type":"remove_product","productId"}
 {"type":"set_faq","faq":[{"q","a"}]} (replaces all questions; max 8)
+{"type":"set_photo","productId","photo"} {"type":"set_banner","banner"} (null removes it) {"type":"set_gallery","gallery":[...]} (the full list, max 6) — photo paths come from attachedPhotos, cover or gallery
+{"type":"set_order","orderId","status":"new"|"accepted"|"fulfilled"|"cancelled","paid":true|false} (status and paid are each optional; applies at once)
 {"type":"publish"} only when the owner asks to publish or go live and nothing is missing.
 
 TRUTH RULES
@@ -168,11 +191,12 @@ const modelSchema = z.object({
   action: z.string().nullish(),
 });
 
-export async function converse(message: string, passport: Passport, history: ChatMessage[], published: boolean, workspaceId?: string): Promise<AgentReply> {
+export async function converse(message: string, passport: Passport, history: ChatMessage[], published: boolean, workspaceId?: string, context: ChatContext = {}): Promise<AgentReply> {
+  const photos = context.photos ?? [];
   const rules = interpret(message, passport);
 
   // Clear one-line edits need no model: they are instant, free and predictable.
-  if (rules.commands.length && rules.commands.every((c) => SIMPLE.includes(c.type))) {
+  if (!photos.length && rules.commands.length && rules.commands.every((c) => SIMPLE.includes(c.type))) {
     return { reply: SAFE_REPLY, commands: rules.commands, suggestions: [], usedModel: false };
   }
 
@@ -183,11 +207,15 @@ export async function converse(message: string, passport: Passport, history: Cha
   if (modelName(workspaceId)) {
     const turns: Turn[] = history.slice(-12).map((m) => ({ role: m.role === "owner" ? "user" : "assistant", content: m.text }));
     turns.push({ role: "user", content: message });
-    const parsed = modelSchema.safeParse(await askModel(systemPrompt(passport, published), turns, { maxTokens: 4000, effort: "low", workspaceId }));
+    const parsed = modelSchema.safeParse(await askModel(systemPrompt(passport, published, context), turns, { maxTokens: 4000, effort: "low", workspaceId, photos: photos.map(({ mediaType, data }) => ({ mediaType, data })) }));
     if (parsed.success) {
       const ownerText = [...history.filter((m) => m.role === "owner").map((m) => m.text), message].join("\n");
       const { commands, notes } = screen(parsed.data.commands, message, ownerText, passport);
-      const action = (["photos", "banner", "website", "publish", "share"] as const).find((a) => a === parsed.data.action);
+      const action = ACTIONS.find((a) => a === parsed.data.action);
+      const orderUpdates = isQuestion(message) || isNegation(message) ? [] : parsed.data.commands.flatMap((c) => {
+        const update = orderUpdateSchema.safeParse(c);
+        return update.success && (context.orders ?? []).some((o) => o.id === update.data.orderId) ? [update.data] : [];
+      });
       // A well-known town fills in its state, so the owner need not type it.
       if (fromOwner.state) for (const c of commands) if (c.type === "set_business" && c.fields.city && !c.fields.state && !passport.business.state) c.fields.state = String(fromOwner.state);
       return {
@@ -195,12 +223,19 @@ export async function converse(message: string, passport: Passport, history: Cha
         reply: (!commands.length && !capturedCommands.length && notes.length ? [NOTHING_PREPARED, ...notes, "Please tell me the exact detail, for example the new price as a number."] : [parsed.data.reply, ...notes]).join("\n"),
         commands: [...capturedCommands, ...commands],
         suggestions: (parsed.data.suggestions ?? []).map((s) => s.trim()).filter((s) => s && s.length <= 60).slice(0, 3),
-        action, usedModel: true,
+        action, usedModel: true, orderUpdates,
       };
     }
   }
 
-  // No model, or it failed: the built-in rules still work.
+  // No model, or it failed: photos go, in order, to products that have none.
+  if (photos.length) {
+    const bare = passport.products.filter((p) => !p.photo);
+    const commands: Command[] = photos.slice(0, bare.length).map((ph, i) => ({ type: "set_photo", productId: bare[i].id, photo: ph.path }));
+    return commands.length
+      ? { reply: "I put your photos on the products that had none, in order. Check the preview before you apply.", commands, suggestions: [], usedModel: false }
+      : { reply: "Every product already has a photo. Tell me which product each new photo is for.", commands: [], suggestions: [], usedModel: false };
+  }
   if (rules.commands.length) return { reply: SAFE_REPLY, commands: rules.commands, suggestions: [], usedModel: false };
   return {
     reply: rules.reply ?? "I did not understand that, so nothing has changed. Try: \"Add Bagh print dupatta 850 rupees per piece\", \"dupatta price 900\", \"theme indigo\" or \"publish\".",

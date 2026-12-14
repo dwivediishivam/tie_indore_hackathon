@@ -2,9 +2,9 @@ import { mkdtempSync } from "node:fs";
 import type { IncomingHttpHeaders } from "node:http";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { query } from "@anthropic-ai/claude-agent-sdk";
+import { query, type SDKUserMessage } from "@anthropic-ai/claude-agent-sdk";
 import { z } from "zod";
-import { CLAUDE_CODE_MODEL, type Turn } from "../src/lib/llm.ts";
+import { CLAUDE_CODE_MODEL, type Photo, type Turn } from "../src/lib/llm.ts";
 import { ownerWorkspaces } from "../src/lib/worker-auth.ts";
 
 // A Claude plan token (claude setup-token) may serve only its owner: through a tunnel, plan mode answers only the owner's own workspaces.
@@ -18,6 +18,7 @@ const requestSchema = z.object({
   system: z.string().max(60_000),
   turns: z.array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().max(6_000) })).min(1).max(20),
   workspace: z.string().max(64).default(""),
+  photos: z.array(z.object({ mediaType: z.enum(["image/jpeg", "image/png", "image/webp"]), data: z.string().max(2_600_000) })).max(4).default([]),
 });
 // Claude Code starts here, so it never sees this repository or any project files.
 const EMPTY_DIR = mkdtempSync(path.join(tmpdir(), "setu-chat-"));
@@ -36,7 +37,7 @@ export async function chat(json: unknown, headers: IncomingHttpHeaders): Promise
   running++;
   const started = Date.now();
   try {
-    const text = await ask(input.data.system, input.data.turns);
+    const text = await ask(input.data.system, input.data.turns, input.data.photos);
     console.log(`chat: answered in ${Date.now() - started} ms`);
     return [200, { text }];
   } catch (error) {
@@ -48,12 +49,12 @@ export async function chat(json: unknown, headers: IncomingHttpHeaders): Promise
 }
 
 /** One reply from Claude Code with no tools, and none of this laptop's settings, MCP servers or saved sessions. */
-async function ask(system: string, turns: Turn[]): Promise<string> {
+async function ask(system: string, turns: Turn[], photos: Photo[]): Promise<string> {
   const abortController = new AbortController();
   const timer = setTimeout(() => abortController.abort(), TIMEOUT_MS);
   try {
     for await (const message of query({
-      prompt: transcript(turns),
+      prompt: photos.length ? withPhotos(transcript(turns), photos) : transcript(turns),
       options: {
         systemPrompt: system, model: CLAUDE_CODE_MODEL, effort: "low", maxTurns: 1,
         tools: [], disallowedTools: ["*"], skills: [], settingSources: [], strictMcpConfig: true, mcpServers: {},
@@ -75,4 +76,15 @@ function transcript(turns: Turn[]): string {
   if (turns.length === 1) return turns[0].content;
   const earlier = turns.slice(0, -1).map((t) => `${t.role === "user" ? "Owner" : "Setu"}: ${t.content}`);
   return ["Conversation so far:", ...earlier, "", `Owner's new message: ${turns.at(-1)!.content}`].join("\n");
+}
+
+/** The owner's new message with their attached photos, so Claude can see them. */
+async function* withPhotos(text: string, photos: Photo[]): AsyncGenerator<SDKUserMessage> {
+  yield {
+    type: "user", parent_tool_use_id: null,
+    message: { role: "user", content: [
+      ...photos.map((p) => ({ type: "image" as const, source: { type: "base64" as const, media_type: p.mediaType as "image/jpeg", data: p.data } })),
+      { type: "text" as const, text },
+    ] },
+  };
 }

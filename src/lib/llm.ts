@@ -25,14 +25,17 @@ export function withinDailyBudget(today = new Date().toISOString().slice(0, 10))
 }
 
 export interface Turn { role: "user" | "assistant"; content: string }
+/** A photo the owner attached, as base64, for models that can see images. */
+export interface Photo { mediaType: string; data: string }
 
 /** One JSON reply, or null. Private numbers are masked before any text leaves the server. */
-export async function askModel(system: string, turns: Turn[], { maxTokens = 900, effort = "none", workspaceId = "" } = {}): Promise<unknown> {
+export async function askModel(system: string, turns: Turn[], { maxTokens = 900, effort = "none", workspaceId = "", photos = [] as Photo[] } = {}): Promise<unknown> {
   const model = modelName(workspaceId);
   if (!model || !withinDailyBudget()) return null;
   const masked = turns.map((t) => ({ ...t, content: redact(t.content) }));
   try {
-    const content = claudeCode(workspaceId) ? await viaClaudeCode(system, masked, workspaceId) : await viaOpenAI(model, system, masked, maxTokens, effort);
+    // Only the Claude Code worker is sent the photos themselves; other models see the list of attached paths in the prompt.
+    const content = claudeCode(workspaceId) ? await viaClaudeCode(system, masked, workspaceId, photos) : await viaOpenAI(model, system, masked, maxTokens, effort);
     return content === null ? null : JSON.parse(content.slice(content.indexOf("{"), content.lastIndexOf("}") + 1));
   } catch (error) {
     console.error("Model request failed:", error instanceof Error ? error.name : "unknown");
@@ -66,8 +69,8 @@ function claudeCode(workspaceId?: string) {
   return Boolean(process.env.WORKER_URL && process.env.WORKER_SECRET && (!only.length || (workspaceId && only.includes(workspaceId))));
 }
 
-async function viaClaudeCode(system: string, turns: Turn[], workspace: string): Promise<string | null> {
-  const body = JSON.stringify({ system, turns, workspace });
+async function viaClaudeCode(system: string, turns: Turn[], workspace: string, photos: Photo[]): Promise<string | null> {
+  const body = JSON.stringify({ system, turns, workspace, photos });
   const res = await fetch(`${process.env.WORKER_URL!.replace(/\/+$/, "")}/chat`, {
     method: "POST", body, signal: AbortSignal.timeout(50_000),
     headers: { "content-type": "application/json", ...sign(body, process.env.WORKER_SECRET!, Date.now() / 1000) },

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
 import { TEMPLATES, THEMES_LIST, type Business, type Faq } from "@/lib/schema";
-import { THEMES } from "@/lib/themes";
+import { FONT_PAIRS, palette, THEMES } from "@/lib/themes";
 import { UploadButton } from "../PhotoStudio";
 import { CopyButton, Header, post, type PanelProps } from "../shared";
 
@@ -21,6 +21,7 @@ const changed = (form: HTMLFormElement, business: Business) => Object.fromEntrie
 
 export function Website({ data, busy, propose, say, go }: PanelProps) {
   const b = data.draft.business;
+  const colours = palette(b);
   const [qr, setQr] = useState("");
   const [style, setStyle] = useState("workshop");
   const [status, setStatus] = useState("");
@@ -64,12 +65,20 @@ export function Website({ data, busy, propose, say, go }: PanelProps) {
       <div className="mt-2 grid gap-3 sm:grid-cols-3">
         {TEMPLATES.map((id) => (
           <button key={id} aria-pressed={(b.template ?? "heritage") === id} disabled={busy} onClick={() => fields({ template: id })} className={`card text-left ${(b.template ?? "heritage") === id ? "!border-2 !border-brand" : ""}`}>
-            <Mock kind={id} color={THEMES[b.theme ?? "madder"].main} />
+            <Mock kind={id} color={colours.main} />
             <p className="mt-2 font-semibold">{DESIGNS[id][0]}</p><p className="text-xs text-muted">{DESIGNS[id][1]}</p>
           </button>
         ))}
       </div>
-      <div className="mt-3 flex flex-wrap gap-2">{THEMES_LIST.map((id) => <button key={id} aria-pressed={(b.theme ?? "madder") === id} disabled={busy} onClick={() => fields({ theme: id })} className={`flex items-center gap-2 rounded-full border bg-white px-3 py-1.5 text-xs font-medium ${(b.theme ?? "madder") === id ? "border-2 border-ink" : "border-neutral-300"}`}><span className="size-4 rounded-full" style={{ background: THEMES[id].main }} />{THEMES[id].label}</button>)}</div>
+      <div className="card mt-4 flex flex-wrap items-center gap-3">
+        {b.brand && <div className="flex -space-x-1">{[colours.main, colours.deep, colours.accent, colours.paper].map((c, i) => <span key={i} className="size-6 rounded-full border-2 border-white shadow-sm" style={{ background: c }} />)}</div>}
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-semibold">{b.brand ? `Brand kit: ${b.brand.name}` : "Brand kit"}</p>
+          <p className="text-xs text-muted">{b.brand ? `${FONT_PAIRS[b.brand.fonts].label} fonts · ${b.brand.motif === "buta" ? "block-print pattern" : "plain"}` : "Setu can design colours and fonts that fit your shop. Or pick a preset colour below."}</p>
+        </div>
+        {data.model && <button className="btn" disabled={busy} onClick={() => { go("build"); void say("Design a brand kit for my shop: colours, fonts and style that suit my business."); }}>{b.brand ? "Try another" : "Design my brand"}</button>}
+      </div>
+      <div className="mt-3 flex flex-wrap gap-2">{THEMES_LIST.map((id) => <button key={id} aria-pressed={!b.brand && (b.theme ?? "madder") === id} disabled={busy} onClick={() => fields({ theme: id })} className={`flex items-center gap-2 rounded-full border bg-white px-3 py-1.5 text-xs font-medium ${!b.brand && (b.theme ?? "madder") === id ? "border-2 border-ink" : "border-neutral-300"}`}><span className="size-4 rounded-full" style={{ background: THEMES[id].main }} />{THEMES[id].label}</button>)}</div>
 
       <div className="mt-6 grid gap-4 xl:grid-cols-2">
         <div className="card">

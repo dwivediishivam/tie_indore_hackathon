@@ -10,7 +10,7 @@ export function Orders({ data, busy, call, propose }: PanelProps) {
   const b = data.draft.business;
   return (
     <div className="space-y-4">
-      <Header title="Orders & payments">Orders from your website, and how buyers pay you.</Header>
+      <Header title="Orders & Payments">Orders from your website, and how buyers pay you.</Header>
       <form key={`pay-${data.version}-${data.pending?.id}`} className="card grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end" onSubmit={(e) => {
         e.preventDefault();
         const fields = Object.fromEntries([...new FormData(e.currentTarget)].map(([k, v]) => [k, String(v).trim()] as const).filter(([k, v]) => v && v !== (b as Record<string, unknown>)[k]));

@@ -14,7 +14,7 @@ export function Products(props: PanelProps) {
 
   return (
     <>
-      <Header title="Products & photos">{data.imageModel ? "Upload phone photos and turn them into studio shots. Buyers can always see your original." : "Your products and their photos."}</Header>
+      <Header title="Products & Photos">{data.imageModel ? "Upload phone photos and turn them into studio shots. Buyers can always see your original." : "Your products and their photos."}</Header>
       <div className="card flex flex-wrap items-center gap-3">
         <div className="min-w-0 flex-1"><p className="font-semibold">Drop in raw photos</p><p className="text-sm text-muted">{products.length} products · {withPhotos} with photos</p></div>
         <UploadButton className="btn" onUploaded={(paths) => setStudio((s) => [...s, ...paths.map((raw) => ({ raw }))])} onError={setError}>Upload photos</UploadButton>

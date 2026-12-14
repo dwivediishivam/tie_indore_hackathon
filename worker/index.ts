@@ -18,7 +18,7 @@ const SECRET = process.env.WORKER_SECRET ?? "";
 const SETU_URL = process.env.SETU_URL ?? "";
 const CONNECTOR = process.env.CONNECTOR || "fake";
 const ASK_TIMEOUT_MS = 10 * 60_000;
-const MAX_BODY = 1_000_000;
+const MAX_BODY = 12_000_000;
 
 if (!SECRET || !SETU_URL || (CONNECTOR !== "fake" && CONNECTOR !== "amazon")) {
   console.error("worker: set WORKER_SECRET, SETU_URL and CONNECTOR=fake|amazon (see worker/.env.example)");

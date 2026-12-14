@@ -16,9 +16,9 @@ import { Products } from "./screens/Products";
 import { Website } from "./screens/Website";
 
 const NAV: [ScreenId, string][] = [
-  ["build", "Chat & preview"], ["products", "Products & photos"], ["website", "Website"], ["marketing", "Marketing"],
-  ["orders", "Orders & payments"], ["connections", "Connections"],
-  ["data", "Your data"],
+  ["build", "Chat & Preview"], ["products", "Products & Photos"], ["website", "Website"], ["marketing", "Marketing"],
+  ["orders", "Orders & Payments"], ["connections", "Connectors"],
+  ["data", "Your Data"],
 ];
 const SCREENS = { products: Products, website: Website, marketing: Marketing, orders: Orders, connections: Connections, data: DataScreen };
 
@@ -48,9 +48,9 @@ export default function App() {
     }
   }, []);
   const propose = useCallback((commands: unknown[], add = false) => call("/api/propose", { commands, add }), [call]);
-  const say = useCallback(async (message: string) => {
+  const say = useCallback(async (message: string, images?: string[]) => {
     setSending(message);
-    const sent = await call("/api/chat", { message });
+    const sent = await call("/api/chat", { message, ...(images?.length ? { images } : {}) });
     setSending("");
     return sent;
   }, [call]);

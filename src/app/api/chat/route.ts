@@ -4,8 +4,9 @@ import { ActionError, draftPassport, proposeMore } from "@/lib/actions";
 import { converse, type AgentReply } from "@/lib/agent";
 import { isAmazonImportIntent } from "@/lib/interpreter";
 import { answerJob, dispatchJobs, importReply, startImport, waitingJob } from "@/lib/jobs";
-import type { ChatMessage, Command, Proposal, Workspace } from "@/lib/schema";
+import { MEDIA_PATH, type ChatMessage, type Command, type Proposal, type Workspace } from "@/lib/schema";
 import { body, handle, HttpError, rateLimit, requireOwner } from "@/lib/server/http";
+import { getImage, mimeOf } from "@/lib/server/media";
 import { store } from "@/lib/server/store";
 import { view } from "@/lib/server/view";
 
@@ -35,15 +36,20 @@ export async function POST(request: Request) {
   return handle(async () => {
     const id = await requireOwner();
     rateLimit(`chat:${id}`, 30);
-    const { message } = await body(request, z.object({ message: z.string().trim().min(1).max(1500) }));
+    const { message, images } = await body(request, z.object({ message: z.string().trim().min(1).max(1500), images: z.array(z.string().regex(MEDIA_PATH)).max(4).default([]) }));
     // Think before saving, so a retried save never calls the model a second time.
     const before = await store().load(id);
     if (!before) throw new HttpError(404, "Workspace not found. Reload the page.");
+    if (images.some((path) => !before.media.includes(path))) throw new HttpError(403, "That image is not one of your uploads.");
+    const photos = (await Promise.all(images.map(async (path) => {
+      const bytes = await getImage(path);
+      return bytes && { path, mediaType: mimeOf(path), data: bytes.toString("base64") };
+    }))).filter((p) => p !== null);
     // A reply to a waiting Amazon job goes to the laptop; "Mera Amazon store jodo" starts a read-only import.
     const waiting = waitingJob(before);
     const answer = waiting && await answerJob(id, waiting, message) ? plain("Thik hai, Amazon ka kaam aage badh raha hai.")
       : isAmazonImportIntent(message) ? plain(importReply(await startImport(id)))
-      : await converse(message, draftPassport(before), before.chat, Boolean(before.published), id);
+      : await converse(message, draftPassport(before), before.chat, Boolean(before.published), id, { photos, orders: before.orders });
     // Jobs left queued while the laptop was offline go again with any message.
     if (before.jobs?.some((j) => j.status === "queued")) after(() => dispatchJobs(id, []));
 
@@ -57,12 +63,16 @@ export async function POST(request: Request) {
         if (!result.added) reply = result.problems.join("\n") || reply;
         else if (result.problems.length) reply = [reply, ...result.problems].join("\n");
       }
-      const chat: ChatMessage[] = [...current.chat, { role: "owner", text: message }, {
+      const orders = current.orders.map((o) => {
+        const update = answer.orderUpdates?.find((u) => u.orderId === o.id);
+        return update ? { ...o, status: update.status ?? o.status, paid: update.paid ?? o.paid } : o;
+      });
+      const chat: ChatMessage[] = [...current.chat, { role: "owner", text: message, ...(images.length ? { images } : {}) }, {
         role: "setu", text: reply,
         ...(answer.suggestions.length ? { suggestions: answer.suggestions } : {}),
         ...(answer.action ? { action: answer.action } : {}),
       }];
-      return { ...current, pending, chat: chat.slice(-60) };
+      return { ...current, pending, orders, chat: chat.slice(-60) };
     });
     return view(ws, new URL(request.url).origin);
   });

@@ -1,5 +1,5 @@
 import QRCode from "qrcode";
-import { theme } from "@/lib/themes";
+import { palette } from "@/lib/themes";
 import type { Product, PublicRecord } from "@/lib/schema";
 
 export const HEADLINES = {
@@ -36,10 +36,10 @@ export async function drawPoster(canvas: HTMLCanvasElement, record: PublicRecord
   const [W, H] = SIZES[size];
   Object.assign(canvas, { width: W, height: H });
   const ctx = canvas.getContext("2d")!;
-  const t = theme(record.business.theme);
+  const t = palette(record.business);
   await document.fonts.ready;
-  const display = getComputedStyle(document.body).getPropertyValue("--font-anek") || "Georgia";
-  const sans = getComputedStyle(document.body).getPropertyValue("--font-mukta") || "system-ui";
+  const display = getComputedStyle(document.body).getPropertyValue(t.fonts.display) || "Georgia";
+  const sans = getComputedStyle(document.body).getPropertyValue(t.fonts.body) || "system-ui";
   const font = (weight: number, px: number, family = sans) => (ctx.font = `${weight} ${px}px ${family}, system-ui, sans-serif`);
   const money = (n: number) => `₹${n.toLocaleString("en-IN")}`;
   const qr = document.createElement("canvas");

@@ -14,7 +14,7 @@ export function DataScreen({ data, call }: PanelProps) {
   }
   return (
     <>
-      <Header title="Your data">Your recovery key, a copy of your data, and a fresh start.</Header>
+      <Header title="Your Data">Your recovery key, a copy of your data, and a fresh start.</Header>
       <div className="card max-w-2xl space-y-3">
         <p className="text-sm text-muted">Your recovery key opens this shop on another device. Anyone with it controls your shop, so keep it secret.</p>
         {key ? <div className="flex gap-2"><input readOnly className="field font-mono text-xs" aria-label="Recovery key" value={key} /><CopyButton text={key} /></div>
