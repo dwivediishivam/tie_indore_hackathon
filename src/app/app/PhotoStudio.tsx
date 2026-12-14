@@ -72,13 +72,13 @@ export function PhotoStudio({ data, raw, productId, onDone, busy, propose }: Pic
 }
 
 /** Picks files, uploads them untouched apart from resizing, and hands back their addresses. */
-export function UploadButton({ onUploaded, onError, multiple = true, children, className = buttonClass() }: {
-  onUploaded: (paths: string[]) => void; onError: (message: string) => void; multiple?: boolean; children: React.ReactNode; className?: string;
+export function UploadButton({ onUploaded, onError, multiple = true, iconOnly = false, children, className = buttonClass() }: {
+  onUploaded: (paths: string[]) => void; onError: (message: string) => void; multiple?: boolean; iconOnly?: boolean; children: React.ReactNode; className?: string;
 }) {
   const [busy, setBusy] = useState(false);
   return (
     <label className={cn(className, "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand", busy && "pointer-events-none opacity-50")}>
-      {busy ? <><Spinner />Uploading…</> : children}
+      {busy ? <><Spinner />{iconOnly ? <span className="sr-only">Uploading…</span> : "Uploading…"}</> : children}
       <input type="file" accept="image/*" multiple={multiple} className="sr-only" onChange={async (e) => {
         const files = [...(e.target.files ?? [])].slice(0, 8);
         e.target.value = "";
