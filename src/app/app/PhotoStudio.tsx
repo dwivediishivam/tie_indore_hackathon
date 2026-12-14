@@ -1,7 +1,9 @@
 "use client";
 
+import { Check, RefreshCw, Sparkles, X } from "lucide-react";
 import { useState } from "react";
 import { Compare } from "@/components/Compare";
+import { Alert, Button, buttonClass, cn, Field, Select, Spinner } from "@/components/ui";
 import { post, type PanelProps } from "./shared";
 
 export const SCENE_OPTIONS = [["studio", "Clean studio"], ["daylight", "Window daylight"], ["wood", "Teak table"], ["linen", "Linen flat lay"], ["festive", "Festive"]] as const;
@@ -30,48 +32,53 @@ export function PhotoStudio({ data, raw, productId, onDone, busy, propose }: Pic
 
   /* eslint-disable @next/next/no-img-element */
   return (
-    <div className="rounded-2xl border border-neutral-200 bg-white p-3">
-      {result ? (
-        <figure>
-          <Compare real={raw} ai={result} name="your product" className="rounded-xl" />
-          <figcaption className="mt-1 text-center text-xs text-muted">Drag to compare. Check the pattern and colours match.</figcaption>
-        </figure>
-      ) : (
-        <div className={`grid gap-2 ${data.imageModel ? "grid-cols-2" : "grid-cols-1 sm:w-1/2"}`}>
-          <figure><img src={raw} alt="Your original photo" className="aspect-square w-full rounded-xl bg-soft object-cover" /><figcaption className="mt-1 text-center text-xs text-muted">Your photo</figcaption></figure>
-          {data.imageModel && (
-            <figure>
-              <div className={`grid aspect-square place-items-center rounded-xl bg-soft p-3 text-center text-xs text-muted ${working ? "animate-pulse" : ""}`}>{working ? "Setting up the studio…" : "Studio photo appears here"}</div>
-              <figcaption className="mt-1 text-center text-xs text-muted">AI-styled</figcaption>
-            </figure>
-          )}
-        </div>
-      )}
-      {products.length === 0 ? <p className="mt-3 text-sm">Add a product first. In the chat, say for example: “Add cotton dupatta 850 rupees per piece”.</p> : (
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <select className="field w-auto min-w-0 flex-1" aria-label="Which product is this?" value={target} onChange={(e) => setTarget(e.target.value)}>{products.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
-          {data.imageModel && <select className="field w-auto" aria-label="Studio scene" value={scene} onChange={(e) => setScene(e.target.value)}>{SCENE_OPTIONS.map(([v, label]) => <option key={v} value={v}>{label}</option>)}</select>}
-        </div>
-      )}
-      <div className="mt-2 flex flex-wrap gap-2">
-        {data.imageModel && <button className={result ? "btn-quiet" : "btn"} disabled={working || busy} onClick={enhance}>{result ? "Try again" : "Make studio photo"}</button>}
-        {result && <button className="btn" disabled={busy || !target} onClick={() => use(true)}>Use studio photo</button>}
-        <button className="btn-quiet" disabled={busy || !target || working} onClick={() => use(false)}>Use my original</button>
-        <button className="ml-auto text-xs text-muted underline" onClick={onDone}>Close</button>
+    <section aria-label="Photo studio" className="relative rounded-xl border border-line bg-surface p-4 shadow-xs">
+      <Button variant="ghost" size="sm" icon className="absolute right-2 top-2" aria-label="Close" onClick={onDone}><X /></Button>
+      <h3 className="pr-10 text-sm font-semibold">{data.imageModel ? "Make a studio photo" : "Use this photo"}</h3>
+      <div className="mt-3">
+        {result ? (
+          <figure>
+            <Compare real={raw} ai={result} name="your product" className="rounded-lg" />
+            <figcaption className="mt-1.5 text-center text-xs text-muted">Drag to compare. Check the pattern and colours match.</figcaption>
+          </figure>
+        ) : (
+          <div className={cn("grid gap-3", data.imageModel ? "grid-cols-2" : "grid-cols-1 sm:w-1/2")}>
+            <figure><img src={raw} alt="Your original photo" className="aspect-square w-full rounded-lg bg-subtle object-cover" /><figcaption className="mt-1.5 text-center text-xs text-muted">Your photo</figcaption></figure>
+            {data.imageModel && (
+              <figure>
+                <div className="grid aspect-square place-items-center rounded-lg border border-dashed border-line-strong bg-canvas p-3 text-center text-xs text-muted">
+                  {working ? <span className="flex flex-col items-center gap-2"><Spinner className="size-5" />Setting up the studio…</span> : <span className="flex flex-col items-center gap-2"><Sparkles className="size-5" />Studio photo appears here</span>}
+                </div>
+                <figcaption className="mt-1.5 text-center text-xs text-muted">AI-styled</figcaption>
+              </figure>
+            )}
+          </div>
+        )}
       </div>
-      {status && <p role="status" className="mt-2 text-sm">{status}</p>}
-    </div>
+      {products.length === 0 ? <p className="mt-4 text-sm text-muted">Add a product first. In the chat, say for example: “Add cotton dupatta 850 rupees per piece”.</p> : (
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          <Field label="Which product is this?"><Select aria-label="Which product is this?" value={target} onChange={(e) => setTarget(e.target.value)}>{products.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</Select></Field>
+          {data.imageModel && <Field label="Studio scene"><Select aria-label="Studio scene" value={scene} onChange={(e) => setScene(e.target.value)}>{SCENE_OPTIONS.map(([v, label]) => <option key={v} value={v}>{label}</option>)}</Select></Field>}
+        </div>
+      )}
+      <div className="mt-4 flex flex-wrap gap-2">
+        {data.imageModel && <Button variant={result ? "secondary" : "primary"} disabled={working || busy} onClick={enhance}>{working ? <Spinner /> : result ? <RefreshCw /> : <Sparkles />}{result ? "Try again" : "Make studio photo"}</Button>}
+        {result && <Button variant="primary" disabled={busy || !target} onClick={() => use(true)}><Check />Use studio photo</Button>}
+        <Button disabled={busy || !target || working} onClick={() => use(false)}>Use my original</Button>
+      </div>
+      {status && (working ? <p role="status" className="mt-3 text-sm text-muted">{status}</p> : <Alert className="mt-3">{status}</Alert>)}
+    </section>
   );
 }
 
 /** Picks files, uploads them untouched apart from resizing, and hands back their addresses. */
-export function UploadButton({ onUploaded, onError, multiple = true, children, className = "btn-quiet" }: {
+export function UploadButton({ onUploaded, onError, multiple = true, children, className = buttonClass() }: {
   onUploaded: (paths: string[]) => void; onError: (message: string) => void; multiple?: boolean; children: React.ReactNode; className?: string;
 }) {
   const [busy, setBusy] = useState(false);
   return (
-    <label className={`${className} cursor-pointer focus-within:ring-2 ${busy ? "pointer-events-none opacity-50" : ""}`}>
-      {busy ? "Uploading…" : children}
+    <label className={cn(className, "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand", busy && "pointer-events-none opacity-50")}>
+      {busy ? <><Spinner />Uploading…</> : children}
       <input type="file" accept="image/*" multiple={multiple} className="sr-only" onChange={async (e) => {
         const files = [...(e.target.files ?? [])].slice(0, 8);
         e.target.value = "";

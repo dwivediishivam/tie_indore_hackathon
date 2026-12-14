@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Site } from "@/components/site/Site";
+import { Logo, Spinner } from "@/components/ui";
 import type { PublicRecord } from "@/lib/schema";
 
 export default function PreviewFrame() {
@@ -12,10 +13,14 @@ export default function PreviewFrame() {
     window.parent.postMessage({ type: "setu-preview-ready" }, location.origin);
     return () => removeEventListener("message", onMessage);
   }, []);
-  if (!record) return <p className="p-10 text-center text-sm text-muted">Loading the preview…</p>;
+  if (!record) return <p className="flex items-center justify-center gap-2 p-10 text-sm text-muted"><Spinner />Loading the preview…</p>;
   if (!record.business.name && !record.products.length) return (
-    <main className="grid min-h-screen place-items-center bg-[#fbf6ec] p-10 text-center">
-      <div><p className="font-display text-4xl font-semibold text-deep">Your shop will appear here</p><p className="mx-auto mt-3 max-w-sm text-muted">Chat with Setu. As you tell it about your business, this page turns into your website.</p></div>
+    <main className="grid min-h-screen place-items-center bg-canvas p-10 text-center">
+      <div className="flex flex-col items-center">
+        <Logo compact />
+        <p className="mt-6 font-display text-4xl">Your shop will appear here</p>
+        <p className="mt-3 max-w-sm text-muted">Chat with Setu. As you tell it about your business, this page turns into your website.</p>
+      </div>
     </main>
   );
   return <Site record={record} preview />;

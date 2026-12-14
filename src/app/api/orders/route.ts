@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
+import { dodoCheckoutLink, dodoReady } from "@/lib/dodo";
 import { orderMessage, upiLink, whatsappLink } from "@/lib/orders";
 import type { Order, PublicRecord } from "@/lib/schema";
 import { body, handle, HttpError, rateLimit } from "@/lib/server/http";
@@ -10,7 +11,7 @@ export async function POST(request: Request) {
   return handle(async () => {
     rateLimit(`order:${request.headers.get("x-forwarded-for") ?? "local"}`, 10);
     const input = await body(request, z.object({
-      slug: z.string(), version: z.number().int(), method: z.enum(["whatsapp", "upi", "link", "simulated"]),
+      slug: z.string(), version: z.number().int(), method: z.enum(["whatsapp", "upi", "link", "dodo", "simulated"]),
       items: z.array(z.object({ productId: z.string(), qty: z.number().int().min(1).max(20) })).min(1).max(30),
     }));
     const shop = await store().loadBySlug(input.slug);
@@ -21,6 +22,7 @@ export async function POST(request: Request) {
       if (record.version !== input.version) throw new HttpError(409, "The store was just updated. Reload to see current prices.");
       if (input.method === "upi" && !record.business.upiId) throw new HttpError(409, "This seller has not added a UPI ID.");
       if (input.method === "link" && !record.business.paymentLink) throw new HttpError(409, "This seller has not added a payment page.");
+      if (input.method === "dodo" && !dodoReady()) throw new HttpError(409, "Online payment is not set up.");
       const items = input.items.map(({ productId, qty }) => {
         const p = record.products.find((x) => x.id === productId);
         if (!p?.inStock) throw new HttpError(409, "An item is no longer available.");
@@ -37,6 +39,7 @@ export async function POST(request: Request) {
       whatsapp: record.business.whatsapp ? whatsappLink(record.business.whatsapp, orderMessage(record, order)) : null,
       upi: order.method === "upi" ? upiLink(record, order) : null,
       payLink: order.method === "link" ? record.business.paymentLink! : null,
+      checkout: order.method === "dodo" ? dodoCheckoutLink(input.slug, order, `${new URL(request.url).origin}/s/${input.slug}?order=${order.id}`) : null,
     };
   });
 }

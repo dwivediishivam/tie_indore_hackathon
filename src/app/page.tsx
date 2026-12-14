@@ -1,32 +1,34 @@
 /* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
+import { BadgeCheck, ChevronDown, Code, Download, FileText, IndianRupee, type LucideIcon, Presentation, ShieldCheck, Trophy, UserCheck, Video } from "lucide-react";
 import { Shutter } from "@/components/landing/Shutter";
 import { Bench } from "@/components/landing/Bench";
 import { PrintTable } from "@/components/landing/PrintTable";
 import { Ledger } from "@/components/landing/Ledger";
 import { PhotoCompare, Showroom } from "@/components/landing/Interactive";
 import { Street } from "@/components/landing/Street";
-import { Chip } from "@/components/Chip";
+import { PublicHeader } from "@/components/PublicHeader";
+import { Badge, buttonClass } from "@/components/ui";
 import { CHANNELS } from "@/lib/channels";
 import "./landing.css";
 
 const REPO = "https://github.com/dwivediishivam/tie_indore_hackathon";
 
-const FEATURES: [string, string, string][] = [
-  ["Live website", "Three designs, seven colours, collections, product pages, bag, story, gallery, questions and contact. Previewed as you chat.", "sm:col-span-2"],
-  ["Photo studio", "Five scenes. Compare with the original before you use it.", ""],
-  ["Poster maker", "Three layouts in post and status sizes, with a QR code. Prices come from your signed record.", ""],
-  ["AI writer", "Website words, captions, WhatsApp broadcasts and festival greetings. A claim filter blocks things you cannot back up.", "sm:col-span-2"],
-  ["Orders and payments", "Order inbox, order slips, sales summary, a CSV order book, UPI and payment-page links.", ""],
-  ["Printouts", "A price list and a counter QR card to print or save as PDF.", ""],
-  ["Marketplace files", "A product sheet and an ONDC-style catalogue file built from your record.", ""],
-  ["Amazon from chat", "Say “Mera Amazon store jodo”. Setu reads your Seller Central listings, then changes price, stock, title or description after you approve.", ""],
+const FEATURES: [string, string][] = [
+  ["Live website", "Three designs, seven colours, collections, product pages, bag, story, gallery, questions and contact. Previewed as you chat."],
+  ["Photo studio", "Five scenes. Compare with the original before you use it."],
+  ["Poster maker", "Three layouts in post and status sizes, with a QR code. Prices come from your signed record."],
+  ["AI writer", "Website words, captions, WhatsApp broadcasts and festival greetings. A claim filter blocks things you cannot back up."],
+  ["Orders and payments", "Order inbox, order slips, sales summary, a CSV order book, UPI and payment-page links."],
+  ["Printouts", "A price list and a counter QR card to print or save as PDF."],
+  ["Marketplace files", "A product sheet and an ONDC-style catalogue file built from your record."],
+  ["Amazon from chat", "Say “Mera Amazon store jodo”. Setu reads your Seller Central listings, then changes price, stock, title or description after you approve."],
 ];
-const TRUST = [
-  ["The AI proposes. You decide.", "The model can only suggest changes from a fixed list. One code path can change your record, and it needs your approval of the exact preview you saw."],
-  ["It cannot invent your prices", "A price drafted by AI is accepted only if you typed that number. Payment details, phone numbers and licence numbers are read from your own words, never made up by a model."],
-  ["Claims need proof", "Words like “GI tag”, “natural dyes”, “pure silk” or “organic” are blocked until there is proof to back them. This version has no proof upload, so they stay off."],
-  ["Tamper-evident website", "Every published version is signed (Ed25519) and each change is hash-linked. Anyone can check a shop, and an altered record is hidden."],
+const TRUST: [LucideIcon, string, string][] = [
+  [UserCheck, "The AI proposes. You decide.", "The model can only suggest changes from a fixed list. One code path can change your record, and it needs your approval of the exact preview you saw."],
+  [IndianRupee, "It cannot invent your prices", "A price drafted by AI is accepted only if you typed that number. Payment details, phone numbers and licence numbers are read from your own words, never made up by a model."],
+  [BadgeCheck, "Claims need proof", "Words like “GI tag”, “natural dyes”, “pure silk” or “organic” are blocked until there is proof to back them. This version has no proof upload, so they stay off."],
+  [ShieldCheck, "Tamper-evident website", "Every published version is signed (Ed25519) and each change is hash-linked. Anyone can check a shop, and an altered record is hidden."],
 ];
 const LAYERS = [
   ["Conversation", "Hindi · Hinglish · English · voice in supported browsers"],
@@ -35,7 +37,8 @@ const LAYERS = [
   ["Trust layer", "Signed public record · hash-linked change log · claim filter"],
   ["Channels", "Website · posters · messages · files · Amazon · connectors"],
 ];
-const STATUS: [string, "LIVE" | "EXPORT" | "NEXT", string][] = [
+const KIND = { LIVE: ["Live", "success"], EXPORT: ["Export", "info"], NEXT: ["Next", "neutral"] } as const;
+const STATUS: [string, keyof typeof KIND, string][] = [
   ["Chat that builds and publishes your website", "LIVE", "Works here"],
   ["Amazon Seller Central from chat: listings, price, stock, title, description", "LIVE", "On the shop's laptop, for one demo listing"],
   ["AI studio photos and cover pictures", "LIVE", "Works here, with daily limits"],
@@ -46,9 +49,7 @@ const STATUS: [string, "LIVE" | "EXPORT" | "NEXT", string][] = [
 ];
 const TEAM = [
   ["janesh", "Janesh Kapoor", "Team Leader · Product and design"],
-  ["shivam", "Shivam Dwivedi", "Full-stack and deployment"],
   ["tushar", "Tushar Chandra", "AI and evaluation"],
-  ["varsha", "Varsha Bhaskar", "Research, compliance and testing"],
 ];
 const FAQ = [
   ["Do I need to know how to make a website?", "No. You describe your business in a chat and check each change before it is applied. You can also edit everything with simple forms."],
@@ -60,11 +61,21 @@ const FAQ = [
 ];
 
 const SLIDES = "https://claude.ai/artifact/7ysc3R9c6VUTkutCwYMFnc";
-const SIGNS = ["s-red", "s-board", "s-yellow", "s-line", "s-blue", "s-line", "s-green", "s-board"];
+const PAPERS: [LucideIcon, string, string, string, boolean][] = [
+  [FileText, "/deck/Vyapar_Setu_BUILD2036_Deck.pdf", "Pitch deck", "PDF, 16 slides", false],
+  [Download, "/deck/Vyapar_Setu_BUILD2036_Deck.pptx", "Pitch deck", "PowerPoint (.pptx)", true],
+  [Presentation, SLIDES, "Claude Slides", "Opens for people the team has shared it with", false],
+  [Video, "/demo.mp4", "Demo video", "3 minutes, captioned", false],
+  [Code, REPO, "Source code", "GitHub", false],
+  [Trophy, "https://hack2skill.com/event/build2036", "TiE BUILD 2036", "Competition page", false],
+];
+const section = "px-[clamp(1.1rem,5vw,5rem)] py-24";
+const card = "rounded-xl border border-line bg-surface p-6 shadow-xs";
 
 export default function Landing() {
   return (
     <main className="bazaar" id="top">
+      <PublicHeader wide links={[["#bench", "How it works"], ["#studio", "Photos"], ["#showroom", "Live shop"], ["/shops", "Shops"], ["#papers", "Deck"]]} />
       <Shutter />
       <Bench />
 
@@ -100,73 +111,100 @@ export default function Landing() {
 
       <section id="showroom"><Showroom /></section>
 
-      <section className="signs" aria-labelledby="signs-title">
-        <h2 id="signs-title">Everything on the shopfront</h2>
-        <ul>{FEATURES.map(([name, text], i) => <li key={name} className={`sign ${SIGNS[i]}`}><h3>{name}</h3><p>{text}</p></li>)}</ul>
+      <section className={section} aria-labelledby="features-title">
+        <h2 id="features-title">Everything on the shopfront</h2>
+        <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {FEATURES.map(([name, text]) => <li key={name} className={card}><h3 className="text-2xl">{name}</h3><p className="mt-2 text-base text-muted">{text}</p></li>)}
+        </ul>
       </section>
 
       <section id="connections" className="lane">
-        <div className="lane-words"><h2>{CHANNELS.length} doors down the same lane</h2><p>For the ones that fit your trade, the app shows what your record already has, what a connection would share, and the official site. Most connectors are <Chip kind="NEXT" /> placeholders that send nothing until partners give API access. These names are not partners or endorsers.</p></div>
+        <div className="lane-words"><h2>{CHANNELS.length} doors down the same lane</h2><p>For the ones that fit your trade, the app shows what your record already has, what a connection would share, and the official site. Most connectors are <Badge>Next</Badge> placeholders that send nothing until partners give API access. These names are not partners or endorsers.</p></div>
         <Street names={CHANNELS.map((c) => c.name)} />
       </section>
 
-      <section className="brakes">
-        <h2>An AI that runs a business needs brakes</h2>
-        <ol>{TRUST.map(([name, text], i) => <li key={name}><span aria-hidden>{["१", "२", "३", "४"][i]}</span><h3>{name}</h3><p>{text}</p></li>)}</ol>
+      <section className={`${section} bg-ink text-white`}>
+        <h2 className="max-w-3xl">An AI that runs a business needs brakes</h2>
+        <ul className="mt-12 grid gap-x-16 gap-y-10 md:grid-cols-2">
+          {TRUST.map(([Icon, name, text]) => (
+            <li key={name} className="flex gap-5 border-t border-white/20 pt-6">
+              <span className="grid size-11 shrink-0 place-items-center rounded-full bg-white/10 text-marigold"><Icon className="size-5" /></span>
+              <div><h3>{name}</h3><p className="mt-2 text-white/80">{text}</p></div>
+            </li>
+          ))}
+        </ul>
       </section>
 
-      <section id="infrastructure" className="infra">
+      <section id="infrastructure" className={`${section} grid items-center gap-[clamp(2rem,5vw,5rem)] md:grid-cols-2`}>
         <div>
           <p className="hand hindi">२०३६ की ओर</p>
           <h2>Under the website sits a record the owner keeps.</h2>
-          <p>Describe the business once, own that record, and carry it to a website today and to marketplaces, lenders and government services as they open up. Our 2036 aim is that going digital takes a conversation, in any Indian language. Today’s prototype supports Hindi, Hinglish and English, and does not connect to government systems.</p>
+          <p className="mt-5">Describe the business once, own that record, and carry it to a website today and to marketplaces, lenders and government services as they open up. Our 2036 aim is that going digital takes a conversation, in any Indian language. Today’s prototype supports Hindi, Hinglish and English, and does not connect to government systems.</p>
         </div>
-        <ol className="stack">{[...LAYERS].reverse().map(([name, text]) => <li key={name}><b>{name}</b><span>{text}</span></li>)}</ol>
+        <ol className="overflow-hidden rounded-xl border border-line bg-surface shadow-xs">
+          {[...LAYERS].reverse().map(([name, text], i) => (
+            <li key={name} className={`flex flex-col px-6 py-4 ${i ? "border-t border-line" : ""} ${name === "Business Passport" ? "bg-brand-soft" : ""}`}><b className="font-display text-2xl">{name}</b><span className="text-sm text-muted">{text}</span></li>
+          ))}
+        </ol>
       </section>
 
-      <section className="rates" aria-labelledby="rates-title">
-        <h2 id="rates-title">What works today <span className="hindi">· आज क्या चलता है</span></h2>
-        <ul>{STATUS.map(([what, kind, note]) => <li key={what}><span className="rate-what">{what}</span><span className="rate-dots" aria-hidden /><Chip kind={kind} /><span className="rate-note">{note}</span></li>)}</ul>
+      <section className={`${section} pt-0`} aria-labelledby="rates-title">
+        <h2 id="rates-title">What works today <span className="hindi text-brand">· आज क्या चलता है</span></h2>
+        <ul className="mt-10 divide-y divide-line rounded-xl border border-line bg-surface shadow-xs">
+          {STATUS.map(([what, kind, note]) => (
+            <li key={what} className="grid gap-x-6 gap-y-1 px-6 py-4 sm:grid-cols-[minmax(0,1fr)_5rem_minmax(0,18rem)] sm:items-center">
+              <span className="font-semibold">{what}</span>
+              <Badge tone={KIND[kind][1]} dot className="w-fit">{KIND[kind][0]}</Badge>
+              <span className="text-sm text-muted">{note}</span>
+            </li>
+          ))}
+        </ul>
       </section>
 
-      <section id="team" className="team">
+      <section id="team" className={`${section} grid items-center gap-10 bg-subtle md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-16`}>
         <h2>Team Spambots</h2>
-        <ul>{TEAM.map(([id, name, role]) => <li key={id}><img src={`/team/${id}.jpg`} alt={name} /><b>{name}</b><span>{role}</span></li>)}</ul>
+        <ul className="grid max-w-2xl grid-cols-2 gap-4">
+          {TEAM.map(([id, name, role]) => (
+            <li key={id} className="overflow-hidden rounded-xl border border-line bg-surface shadow-xs">
+              <img src={`/team/${id}.jpg`} alt={name} className="aspect-[4/5] w-full object-cover" />
+              <div className="p-4"><b className="block font-display text-xl">{name}</b><span className="text-sm text-muted">{role}</span></div>
+            </li>
+          ))}
+        </ul>
       </section>
 
-      <section className="asks">
+      <section className={`${section} grid gap-8 md:grid-cols-[minmax(0,4fr)_minmax(0,7fr)] md:gap-16`}>
         <h2>Asked at the counter</h2>
-        <div>{FAQ.map(([q, a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}</div>
+        <div className="divide-y divide-line border-y border-line">
+          {FAQ.map(([q, a]) => (
+            <details key={q} className="group py-5">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-lg font-semibold [&::-webkit-details-marker]:hidden">{q}<ChevronDown className="size-5 shrink-0 text-muted transition-transform group-open:rotate-180 motion-reduce:transition-none" /></summary>
+              <p className="mt-3 text-muted">{a}</p>
+            </details>
+          ))}
+        </div>
       </section>
 
-      <section id="papers" className="papers">
+      <section id="papers" className={`${section} bg-subtle`}>
         <h2>Take the papers with you</h2>
-        <ul>
-          <li><a href="/deck/Vyapar_Setu_BUILD2036_Deck.pdf" target="_blank"><b>Pitch deck</b><span>PDF, 16 slides</span></a></li>
-          <li><a href="/deck/Vyapar_Setu_BUILD2036_Deck.pptx" download><b>Pitch deck</b><span>PowerPoint (.pptx)</span></a></li>
-          <li><a href={SLIDES} target="_blank" rel="noreferrer"><b>Claude Slides</b><span>Opens for people the team has shared it with</span></a></li>
-          <li><a href="/demo.mp4" target="_blank"><b>Demo video</b><span>3 minutes, captioned</span></a></li>
-          <li><a href={REPO} target="_blank" rel="noreferrer"><b>Source code</b><span>GitHub</span></a></li>
-          <li><a href="https://hack2skill.com/event/build2036" target="_blank" rel="noreferrer"><b>TiE BUILD 2036</b><span>Competition page</span></a></li>
+        <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {PAPERS.map(([Icon, href, title, note, download]) => (
+            <li key={href}>
+              <a href={href} target={download ? undefined : "_blank"} rel="noreferrer" download={download || undefined} className={`${card} flex h-full items-start gap-4 transition-colors hover:border-line-strong`}>
+                <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand"><Icon className="size-5" /></span>
+                <span><b className="block font-display text-2xl leading-tight">{title}</b><span className="text-sm text-muted">{note}</span></span>
+              </a>
+            </li>
+          ))}
         </ul>
       </section>
 
       <footer className="closing">
         <p className="closing-big"><span className="hindi">फिर मिलेंगे</span></p>
         <h2>Your craft is ready. Is your shop?</h2>
-        <Link href="/app" className="plate plate-yellow">Open your shop</Link>
+        <Link href="/app" className={buttonClass({ size: "lg" })}>Open your shop</Link>
         <p className="closing-fine">A prototype by Team Spambots. Not a government service. It never holds money. <Link href="/shops">Shops</Link> · <Link href="/example">Example shop</Link> · <Link href="/verify">Verify a shop</Link></p>
       </footer>
-
-      <nav className="counter-bar" aria-label="Main">
-        <a href="#top" className="brand">Vyapar Setu</a>
-        <a href="#bench">How it works</a>
-        <a href="#studio">Photos</a>
-        <a href="#showroom">Live shop</a>
-        <Link href="/shops">Shops</Link>
-        <a href="#papers">Deck</a>
-        <Link href="/app" className="go">Open the app</Link>
-      </nav>
     </main>
   );
 }

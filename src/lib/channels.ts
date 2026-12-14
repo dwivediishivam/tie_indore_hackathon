@@ -50,6 +50,7 @@ export const CHANNELS: Channel[] = [
   { id: "mailchimp", name: "Mailchimp", category: "Marketing", what: "Email newsletters.", url: "https://mailchimp.com/", shares: ["Product highlights and website link"], needs: (p) => [...basics(p), catalogue(p)] },
 
   { id: "upi", name: "UPI (your own ID)", category: "Payments", what: "Buyers pay your UPI ID directly. Works today through a UPI link.", url: "https://www.npci.org.in/what-we-do/upi/product-overview", shares: ["Your UPI ID and the order amount"], needs: (p) => [has("UPI ID", p.business.upiId)] },
+  { id: "dodo", name: "Dodo Payments", category: "Payments", what: "Card and UPI checkout on your website, in test mode for this demo. Ask in chat about online payments, refunds and revenue.", url: "https://dodopayments.com/", shares: ["Each order's total and order number"], needs: (p) => [catalogue(p)] },
   { id: "razorpay", name: "Razorpay", category: "Payments", what: "Your own merchant account. A payment page link works today.", url: "https://razorpay.com/", shares: ORDERS, needs: (p) => [...owner(p), has("Payment page link", p.business.paymentLink)] },
   { id: "cashfree", name: "Cashfree", category: "Payments", what: "Your own merchant account.", url: "https://www.cashfree.com/", shares: ORDERS, needs: owner },
   { id: "paytm", name: "Paytm for Business", category: "Payments", what: "Your own merchant account.", url: "https://paytm.com/business", shares: ORDERS, needs: owner },

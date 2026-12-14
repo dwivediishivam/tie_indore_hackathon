@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { Site } from "@/components/site/Site";
+import { Alert } from "@/components/ui";
+import { dodoReady } from "@/lib/dodo";
 import { publicKeyOf, verifyRecord } from "@/lib/signing";
 import { signingKey } from "@/lib/server/keys";
 import { store } from "@/lib/server/store";
@@ -21,13 +23,15 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   return { title: { absolute: title }, description, openGraph: { title, description, type: "website", ...(image ? { images: [image] } : {}) } };
 }
 
-export default async function Storefront({ params }: { params: Promise<{ slug: string }> }) {
+export default async function Storefront({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
   const shop = await loadShop((await params).slug);
+  // Dodo sends the buyer back with ?order=…&status=…; the owner's app confirms the payment from Dodo itself.
+  const { order, status } = await searchParams;
   if (!shop?.published) notFound();
   const { record } = shop.published;
   // A record that fails its check is not shown as a shop.
   if (!verifyRecord(shop.published, publicKeyOf(signingKey())))
-    return <main className="mx-auto max-w-2xl px-4 py-12"><p role="alert" className="card">This shop record failed its signature check and has been hidden.</p></main>;
+    return <main className="mx-auto max-w-2xl px-4 py-16"><Alert>This shop record failed its signature check and has been hidden.</Alert></main>;
   const b = record.business;
   const structured = {
     "@context": "https://schema.org", "@type": "Store", name: b.name, description: b.description ?? b.tagline,
@@ -39,7 +43,14 @@ export default async function Storefront({ params }: { params: Promise<{ slug: s
     <>
       {/* "<" is escaped so no seller text can close the script tag. */}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structured).replace(/</g, "\\u003c") }} />
-      <Site record={record} />
+      {order && status && (
+        <div className="mx-auto max-w-2xl px-4 pt-4">
+          <Alert tone={status === "succeeded" ? "success" : "warning"}>
+            {status === "succeeded" ? `Payment received for order ${order}. Thank you! ${b.name} will be in touch.` : `The payment for order ${order} did not go through. You can try again from your bag.`}
+          </Alert>
+        </div>
+      )}
+      <Site record={record} online={dodoReady()} />
     </>
   );
 }

@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 import { notFound } from "next/navigation";
+import { Fragment } from "react";
 import { Site } from "@/components/site/Site";
 import { SAMPLE_SHOPS } from "@/lib/samples";
 
@@ -18,8 +20,22 @@ export default async function SampleShop({ params }: { params: Promise<{ slug: s
   if (!shop) notFound();
   return (
     <>
-      <p className="bg-ink px-4 py-2 text-center text-xs text-white">Sample shop, made up for the demo. Ordering is off. <Link href="/shops" className="font-semibold underline">All shops</Link></p>
+      <p className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 bg-ink px-4 py-2.5 text-center text-sm text-white">
+        <span>Sample shop, made up for the demo. Ordering is off.</span>
+        <Link href="/shops" className="inline-flex items-center gap-1 font-semibold underline-offset-4 hover:underline"><ArrowLeft className="size-4" />All shops</Link>
+      </p>
       <Site preview record={shop.record} />
+      {shop.credits && (
+        <p className="bg-ink px-4 py-4 text-center text-xs leading-relaxed text-white/70">
+          Photos:{" "}
+          {shop.credits.map((c, i) => (
+            <Fragment key={c.source}>
+              {i > 0 && " · "}
+              <a href={c.source} className="underline underline-offset-2 hover:text-white">{c.product}</a> by {c.author}, <a href={c.licenceUrl} className="underline underline-offset-2 hover:text-white">{c.licence}</a>
+            </Fragment>
+          ))}
+        </p>
+      )}
     </>
   );
 }

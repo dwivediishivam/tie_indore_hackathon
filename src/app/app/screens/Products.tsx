@@ -1,9 +1,11 @@
 "use client";
 
-import { Compare } from "@/components/Compare";
+import { Camera, ImagePlus, MessageCircle, Package, Plus, Sparkles, Trash } from "lucide-react";
 import { useState } from "react";
+import { Compare } from "@/components/Compare";
+import { Alert, Badge, Button, buttonClass, Card, CardHeader, EmptyState, Field, Input, PageHeader } from "@/components/ui";
 import { PhotoStudio, UploadButton } from "../PhotoStudio";
-import { Header, type PanelProps } from "../shared";
+import type { PanelProps } from "../shared";
 
 export function Products(props: PanelProps) {
   const { data, busy, propose, go } = props;
@@ -11,51 +13,69 @@ export function Products(props: PanelProps) {
   const [error, setError] = useState("");
   const products = data.draft.products;
   const withPhotos = products.filter((p) => p.photo).length;
+  const toTop = () => document.getElementById("screen")?.scrollTo({ top: 0, behavior: "smooth" });
 
   return (
     <>
-      <Header title="Products & Photos">{data.imageModel ? "Upload phone photos and turn them into studio shots. Buyers can always see your original." : "Your products and their photos."}</Header>
-      <div className="card flex flex-wrap items-center gap-3">
-        <div className="min-w-0 flex-1"><p className="font-semibold">Drop in raw photos</p><p className="text-sm text-muted">{products.length} products · {withPhotos} with photos</p></div>
-        <UploadButton className="btn" onUploaded={(paths) => setStudio((s) => [...s, ...paths.map((raw) => ({ raw }))])} onError={setError}>Upload photos</UploadButton>
-      </div>
-      {error && <p role="alert" className="mt-2 text-sm text-deep">{error}</p>}
-      {studio.length > 0 && <div className="mt-3 grid gap-3 lg:grid-cols-2">{studio.map((item) => <PhotoStudio key={item.raw + item.productId} data={data} busy={busy} propose={propose} {...item} onDone={() => setStudio((s) => s.filter((x) => x !== item))} />)}</div>}
+      <PageHeader title="Products"
+        description={<>{data.imageModel ? "Upload phone photos and turn them into studio shots. Buyers can always see your original." : "Your products and their photos."} <span className="whitespace-nowrap">{products.length} product{products.length === 1 ? "" : "s"}, {withPhotos} with photos.</span></>}
+        actions={<UploadButton className={buttonClass({ variant: "primary" })} onUploaded={(paths) => setStudio((s) => [...s, ...paths.map((raw) => ({ raw }))])} onError={setError}><ImagePlus />Upload photos</UploadButton>} />
+      {error && <Alert className="mb-4">{error}</Alert>}
+      {studio.length > 0 && <div className="mb-6 grid gap-4 lg:grid-cols-2">{studio.map((item) => <PhotoStudio key={item.raw + item.productId} data={data} busy={busy} propose={propose} {...item} onDone={() => setStudio((s) => s.filter((x) => x !== item))} />)}</div>}
 
-      <form className="card mt-4 grid gap-2 sm:grid-cols-[2fr_1fr_1fr_1fr_auto]" onSubmit={async (e) => {
-        e.preventDefault();
-        const form = e.currentTarget;
-        const f = Object.fromEntries(new FormData(form)) as Record<string, string>;
-        if (await propose([{ type: "add_product", name: f.name, price: Number(f.price), unit: f.unit || "piece", ...(f.category ? { category: f.category } : {}) }], true)) form.reset();
-      }}>
-        <input name="name" required maxLength={60} className="field" placeholder="Product name" aria-label="Product name" />
-        <input name="price" required type="number" min="1" step="0.01" className="field" placeholder="Price ₹" aria-label="Price in rupees" />
-        <input name="unit" maxLength={30} className="field" placeholder="Pack, e.g. piece" aria-label="Pack or size" />
-        <input name="category" maxLength={40} className="field" placeholder="Collection" aria-label="Collection" />
-        <button className="btn" disabled={busy}>Add product</button>
-      </form>
+      <Card>
+        <CardHeader title="Add a product" />
+        <form className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr_auto] lg:items-end" onSubmit={async (e) => {
+          e.preventDefault();
+          const form = e.currentTarget;
+          const f = Object.fromEntries(new FormData(form)) as Record<string, string>;
+          if (await propose([{ type: "add_product", name: f.name, price: Number(f.price), unit: f.unit || "piece", ...(f.category ? { category: f.category } : {}) }], true)) form.reset();
+        }}>
+          <Field label="Product name"><Input name="name" required maxLength={60} placeholder="Cotton stole" /></Field>
+          <Field label="Price in rupees"><Input name="price" required type="number" min="1" step="0.01" placeholder="650" /></Field>
+          <Field label="Pack or size"><Input name="unit" maxLength={30} placeholder="piece" /></Field>
+          <Field label="Collection"><Input name="category" maxLength={40} placeholder="Optional" /></Field>
+          <Button variant="primary" disabled={busy}><Plus />Add product</Button>
+        </form>
+      </Card>
 
-      <ul className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        {products.map((p) => (
-          <li key={p.id} className="card flex flex-col gap-2">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            {p.aiPhoto && p.original && p.photo ? <Compare real={p.original} ai={p.photo} name={p.name} className="rounded-xl" /> : p.photo ? <img src={p.photo} alt={p.name} className="aspect-square w-full rounded-xl object-cover" /> : <div className="grid aspect-square place-items-center rounded-xl bg-soft text-sm text-muted">No photo yet</div>}
-            <div><p className="font-semibold">{p.name}</p><p className="text-xs text-muted">{p.category ?? "No collection"} · per {p.unit}{p.aiPhoto ? " · AI-styled photo" : ""}</p></div>
-            {p.description && <p className="line-clamp-2 text-xs text-muted">{p.description}</p>}
-            <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); void propose([{ type: "set_price", productId: p.id, price: Number(new FormData(e.currentTarget).get("price")) }], true); }}>
-              <label className="flex flex-1 items-center gap-1 text-sm">₹<input key={p.price} name="price" type="number" min="1" step="0.01" defaultValue={p.price} className="field" aria-label={`Price of ${p.name}`} /></label>
-              <button className="btn-quiet text-xs" disabled={busy}>Set price</button>
-            </form>
-            <div className="mt-auto flex flex-wrap gap-2">
-              <UploadButton multiple={false} className="btn-quiet text-xs" onUploaded={([raw]) => { setStudio((s) => [...s, { raw, productId: p.id }]); scrollTo({ top: 0 }); document.getElementById("screen")?.scrollTo({ top: 0, behavior: "smooth" }); }} onError={setError}>{p.photo ? "New photo" : "Add photo"}</UploadButton>
-              {(p.original ?? p.photo) && data.imageModel && <button className="btn-quiet text-xs" onClick={() => { setStudio((s) => [...s, { raw: (p.original ?? p.photo)!, productId: p.id }]); document.getElementById("screen")?.scrollTo({ top: 0, behavior: "smooth" }); }}>Restyle</button>}
-              <button className="btn-quiet text-xs" disabled={busy} onClick={() => propose([{ type: "set_stock", productId: p.id, inStock: !p.inStock }], true)}>{p.inStock ? "Mark sold out" : "Back in stock"}</button>
-              <button className="btn-quiet text-xs text-deep" disabled={busy} onClick={() => propose([{ type: "remove_product", productId: p.id }], true)}>Remove</button>
-            </div>
-          </li>
-        ))}
-      </ul>
-      {!products.length && <p className="mt-6 text-sm text-muted">No products yet. Add one above, or <button className="font-semibold underline" onClick={() => go("build")}>tell Setu in chat</button>.</p>}
+      {products.length ? (
+        <ul className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {products.map((p) => (
+            <li key={p.id} className="flex flex-col gap-3 overflow-hidden rounded-xl border border-line bg-surface shadow-xs">
+              <div className="relative">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {p.aiPhoto && p.original && p.photo ? <Compare real={p.original} ai={p.photo} name={p.name} /> : p.photo ? <img src={p.photo} alt={p.name} className="aspect-square w-full object-cover" /> : (
+                  <div className="grid aspect-square place-items-center bg-subtle text-sm text-muted"><span className="flex flex-col items-center gap-2"><Camera className="size-6" />No photo yet</span></div>
+                )}
+                {!p.inStock && <Badge tone="warning" className="absolute left-3 top-3">Sold out</Badge>}
+              </div>
+              <div className="flex flex-1 flex-col gap-3 px-4 pb-4">
+                <div>
+                  <h2 className="font-semibold leading-6">{p.name}</h2>
+                  <p className="text-xs text-muted">{p.category ?? "No collection"} · per {p.unit}{p.aiPhoto ? " · AI-styled photo" : ""}</p>
+                  {p.description && <p className="mt-1.5 line-clamp-2 text-sm text-muted">{p.description}</p>}
+                </div>
+                <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); void propose([{ type: "set_price", productId: p.id, price: Number(new FormData(e.currentTarget).get("price")) }], true); }}>
+                  <span className="relative flex-1">
+                    <span aria-hidden className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted">₹</span>
+                    <Input key={p.price} name="price" type="number" min="1" step="0.01" defaultValue={p.price} className="pl-7" aria-label={`Price of ${p.name}`} />
+                  </span>
+                  <Button disabled={busy}>Set price</Button>
+                </form>
+                <div className="mt-auto flex flex-wrap gap-2 border-t border-line pt-3">
+                  <UploadButton multiple={false} className={buttonClass({ size: "sm" })} onUploaded={([raw]) => { setStudio((s) => [...s, { raw, productId: p.id }]); scrollTo({ top: 0 }); toTop(); }} onError={setError}><Camera />{p.photo ? "New photo" : "Add photo"}</UploadButton>
+                  {(p.original ?? p.photo) && data.imageModel && <Button size="sm" onClick={() => { setStudio((s) => [...s, { raw: (p.original ?? p.photo)!, productId: p.id }]); toTop(); }}><Sparkles />Restyle</Button>}
+                  <Button size="sm" disabled={busy} onClick={() => propose([{ type: "set_stock", productId: p.id, inStock: !p.inStock }], true)}>{p.inStock ? "Mark sold out" : "Back in stock"}</Button>
+                  <Button size="sm" variant="danger" disabled={busy} onClick={() => propose([{ type: "remove_product", productId: p.id }], true)}><Trash />Remove</Button>
+                </div>
+              </div>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <EmptyState className="mt-6" icon={Package} title="No products yet" action={<Button onClick={() => go("build")}><MessageCircle />Tell Setu in chat</Button>}>Add one above, or describe what you sell in the chat.</EmptyState>
+      )}
     </>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Chip } from "../ui";
 
 const DYES = [["Madder red", "#a5281b"], ["Iron black", "#1b1714"], ["Indigo", "#1d2f77"]] as const;
 const BLOCKS = ["Flower", "Leaf", "Border"] as const;
@@ -89,10 +90,10 @@ export function PrintTable() {
         onPointerMove={(e) => { if (e.pointerType !== "mouse" || e.buttons !== 1) return; const at = point(e); if (!last.current || Math.hypot(at.x - last.current.x, at.y - last.current.y) > 84) stamp(at.x, at.y); }}
       />
       <div className="kit-row">
-        <div role="group" aria-label="Block">{BLOCKS.map((b) => <button key={b} type="button" aria-pressed={block === b} className="chip-block" onClick={() => setBlock(b)}>{b}</button>)}</div>
+        <div role="group" aria-label="Block">{BLOCKS.map((b) => <Chip key={b} selected={block === b} onClick={() => setBlock(b)}>{b}</Chip>)}</div>
         <div role="group" aria-label="Dye">{DYES.map(([name, hex]) => <button key={hex} type="button" aria-label={name} aria-pressed={dye === hex} className="dye" style={{ background: hex }} onClick={() => setDye(hex)} />)}</div>
-        <button type="button" className="chip-block" onClick={yard}>Print a full yard</button>
-        <button type="button" className="chip-block" onClick={() => { sample(); setCount(0); }}>Fresh cloth</button>
+        <Chip onClick={yard}>Print a full yard</Chip>
+        <Chip onClick={() => { sample(); setCount(0); }}>Fresh cloth</Chip>
       </div>
       <p className="kit-note" aria-live="polite">{count === 0 ? "Tap or drag on the cloth. No two impressions come out the same." : `${count} impressions. No two came out the same.`}</p>
     </div>

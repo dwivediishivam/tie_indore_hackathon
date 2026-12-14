@@ -1,8 +1,9 @@
 "use client";
 
-import Link from "next/link";
+import { FlaskConical, ShieldCheck } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { Buta } from "@/components/motifs";
+import { PublicHeader } from "@/components/PublicHeader";
+import { Alert, Button, Textarea } from "@/components/ui";
 
 export default function Verify() {
   const [text, setText] = useState("");
@@ -39,18 +40,20 @@ export default function Verify() {
     } catch { setResult({ ok: "bad", message: "Load a record first." }); }
   }
 
-  const tone = { good: "bg-green-100 text-green-900", stale: "bg-amber-100 text-amber-900", bad: "bg-red-100 text-red-900" };
+  const tone = { good: "success", stale: "warning", bad: "danger" } as const;
   return (
-    <main className="mx-auto max-w-3xl px-4 py-8">
-      <Link href="/" className="inline-flex items-center gap-2 font-display text-lg font-semibold"><Buta className="size-5 text-brand" />Vyapar <span className="text-brand">Setu</span></Link>
-      <h1 className="mt-6 font-display text-3xl font-semibold">Check a signed website</h1>
-      <p className="mt-1 text-sm text-muted">Paste a record, or open this page from a shop website. The public key is at <a className="underline" href="/api/public-key">/api/public-key</a>.</p>
-      <textarea aria-label="Signed record JSON" className="field mt-4 h-80 font-mono text-xs" value={text} onChange={(e) => { setText(e.target.value); setResult(null); }} />
-      <div className="mt-3 flex flex-wrap gap-2">
-        <button className="btn" disabled={!text} onClick={check}>Verify</button>
-        <button className="btn-quiet" disabled={!text} onClick={tamper}>Tamper test: raise first price by ₹1</button>
-      </div>
-      {result && <p role="status" className={`mt-4 rounded-xl p-4 text-sm font-semibold ${tone[result.ok]}`}>{result.message}</p>}
-    </main>
+    <div className="min-h-screen bg-canvas">
+      <PublicHeader links={[["/shops", "Shops"], ["/example", "Example shop"], ["/verify", "Verify a shop"]]} />
+      <main className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
+        <h1 className="font-display text-4xl leading-tight">Check a signed website</h1>
+        <p className="mt-2 text-muted">Paste a record, or open this page from a shop website. The public key is at <a className="underline underline-offset-2 hover:text-ink" href="/api/public-key">/api/public-key</a>.</p>
+        <Textarea aria-label="Signed record JSON" className="mt-6 h-80 font-mono text-xs" value={text} onChange={(e) => { setText(e.target.value); setResult(null); }} />
+        <div className="mt-4 flex flex-wrap gap-2">
+          <Button variant="primary" disabled={!text} onClick={check}><ShieldCheck />Verify</Button>
+          <Button disabled={!text} onClick={tamper}><FlaskConical />Tamper test: raise first price by ₹1</Button>
+        </div>
+        {result && <Alert tone={tone[result.ok]} className="mt-4 font-semibold">{result.message}</Alert>}
+      </main>
+    </div>
   );
 }

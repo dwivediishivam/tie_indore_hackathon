@@ -1,6 +1,8 @@
 "use client";
 
+import { Check, Copy } from "lucide-react";
 import { useState } from "react";
+import { Button } from "@/components/ui";
 import type { WorkspaceView } from "@/lib/server/view";
 
 export type ScreenId = "build" | "products" | "website" | "marketing" | "orders" | "connections" | "data";
@@ -28,23 +30,17 @@ export async function post<T>(url: string, payload: unknown): Promise<T> {
   return json as T;
 }
 
-export function CopyButton({ text, label = "Copy" }: { text: string; label?: string }) {
+export function CopyButton({ text, label = "Copy", size = "md" }: { text: string; label?: string; size?: "sm" | "md" }) {
   const [done, setDone] = useState("");
   return (
-    <button className="btn-quiet text-xs" onClick={async () => {
+    <Button size={size} onClick={async () => {
       try { await navigator.clipboard.writeText(text); setDone("Copied"); } catch { setDone("Select and copy manually"); }
       setTimeout(() => setDone(""), 2000);
-    }}>{done || label}</button>
+    }}>{done === "Copied" ? <Check aria-hidden /> : <Copy aria-hidden />}<span aria-live="polite">{done || label}</span></Button>
   );
 }
 
 export const downloadHref = (text: string, type = "text/plain") => `data:${type};charset=utf-8,${encodeURIComponent(text)}`;
 
-export function Header({ title, children }: { title: string; children?: React.ReactNode }) {
-  return (
-    <div className="mb-6">
-      <h1 className="font-display text-2xl font-semibold sm:text-3xl">{title}</h1>
-      {children && <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-muted">{children}</p>}
-    </div>
-  );
-}
+/** Why a publish button is disabled while changes wait. */
+export const WAITING = "Apply or discard the waiting changes first.";

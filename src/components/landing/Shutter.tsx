@@ -2,6 +2,7 @@
 
 /* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
+import { buttonClass } from "../ui";
 import { span, useScrollThrough } from "./useScroll";
 
 const HANGING = [["saree", "Cotton saree", "₹2,450"], ["dupatta", "Jaal dupatta", "₹850"], ["stole", "Indigo stole", "₹550"], ["cushion", "Cushions", ""], ["bedsheet", "Bedsheet", ""]] as const;
@@ -24,8 +25,8 @@ export function Shutter() {
             <h2>Talk about your craft.<br />Walk out with a shop.</h2>
             <p>Vyapar Setu turns a chat in Hindi, Hinglish or English into a shop website, studio product photos, posters and an order desk. You approve every change.</p>
             <div className="cta-row">
-              <Link href="/app" className="plate plate-red" tabIndex={lift > 0.6 ? 0 : -1}>Open your shop</Link>
-              <a href="#bench" className="plate plate-line" tabIndex={lift > 0.6 ? 0 : -1}>Watch it happen</a>
+              <Link href="/app" className={buttonClass({ variant: "primary", size: "lg" })} tabIndex={lift > 0.6 ? 0 : -1}>Open your shop</Link>
+              <a href="#bench" className={buttonClass({ size: "lg" })} tabIndex={lift > 0.6 ? 0 : -1}>Watch it happen</a>
             </div>
           </div>
           <div className="clothesline" aria-label="Pieces from the made-up demo shop Reva Chhaap">

@@ -1,13 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { CreditCard, ExternalLink, MessageCircle, Minus, Plus, ShoppingBag } from "lucide-react";
+import { type CSSProperties, useState } from "react";
 import QRCode from "qrcode";
 import type { PaymentMethod, PublicRecord } from "@/lib/schema";
+import { Dialog } from "../ui/dialog";
 
 interface Placed { ref: string; total: number; method: PaymentMethod; whatsapp: string | null; upi: string | null; payLink: string | null; qr?: string }
 
-export function Bag({ record, qty, change, clear, close, preview, color }: {
-  record: PublicRecord; qty: Record<string, number>; change: (id: string, by: number) => void; clear: () => void; close: () => void; preview: boolean; color: string;
+export function Bag({ record, qty, change, clear, close, preview, online, color, style }: {
+  record: PublicRecord; qty: Record<string, number>; change: (id: string, by: number) => void; clear: () => void; close: () => void; preview: boolean; online: boolean; color: string; style?: CSSProperties;
 }) {
   const [placed, setPlaced] = useState<Placed | null>(null);
   const [error, setError] = useState("");
@@ -26,69 +28,74 @@ export function Bag({ record, qty, change, clear, close, preview, color }: {
       }) });
       const json = await res.json();
       if (!res.ok) return setError(json.error);
+      if (json.checkout) return window.location.assign(json.checkout);
       setPlaced({ ...json, qr: json.upi ? await QRCode.toDataURL(json.upi, { width: 440, margin: 2 }) : undefined });
       clear();
     } catch { setError("Could not reach the server."); }
     finally { setBusy(false); }
   }
 
-  const button = "w-full rounded-full px-4 py-3 text-sm font-semibold disabled:opacity-40";
+  const button = "flex min-h-12 w-full items-center justify-center gap-2 rounded-full px-4 text-center text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-40 [&_svg]:size-4";
+  const solid = { background: color, color: "#fff" };
+  const quiet = `${button} ring-1 ring-inset ring-black/20`;
+  /* eslint-disable @next/next/no-img-element */
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-black/45" onClick={close}>
-      <aside role="dialog" aria-label="Your bag" className="flex h-full w-full max-w-md flex-col bg-white text-ink shadow-2xl" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-center justify-between border-b px-5 py-4">
-          <h2 className="font-display text-xl font-semibold">Your bag</h2>
-          <button className="rounded-full border px-3 py-1 text-sm" onClick={close}>Close</button>
-        </div>
-        <div className="flex-1 overflow-y-auto px-5 py-3">
-          {!lines.length && !placed && <p className="py-10 text-center text-sm text-muted">Your bag is empty.</p>}
-          <ul className="divide-y">
-            {lines.map((p) => (
-              <li key={p.id} className="flex gap-3 py-3">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                {p.photo ? <img src={p.photo} alt="" className="size-16 rounded-lg object-cover" /> : <div className="size-16 rounded-lg bg-soft" />}
-                <div className="flex-1">
-                  <p className="text-sm font-semibold">{p.name}</p>
-                  <p className="text-xs text-muted">₹{p.price.toLocaleString("en-IN")} / {p.unit}</p>
-                  <div className="mt-1 flex items-center gap-3">
-                    <button className="size-8 rounded-full border" aria-label={`Remove one ${p.name}`} onClick={() => { setPlaced(null); change(p.id, -1); }}>−</button>
-                    <span className="w-5 text-center text-sm">{qty[p.id]}</span>
-                    <button className="size-8 rounded-full border" aria-label={`Add one ${p.name}`} onClick={() => change(p.id, 1)}>+</button>
-                  </div>
+    <Dialog open onOpenChange={(next) => { if (!next) close(); }} title="Your bag" layout="right" style={style}>
+      <div className="flex-1 overflow-y-auto px-5 py-3">
+        {!lines.length && !placed && (
+          <div className="flex flex-col items-center py-16 text-center">
+            <span className="grid size-12 place-items-center rounded-full bg-subtle text-muted"><ShoppingBag className="size-5" /></span>
+            <p className="mt-3 text-sm text-muted">Your bag is empty.</p>
+          </div>
+        )}
+        <ul className="divide-y divide-line">
+          {lines.map((p) => (
+            <li key={p.id} className="flex gap-3 py-4">
+              {p.photo ? <img src={p.photo} alt="" className="size-16 shrink-0 rounded-lg object-cover" /> : <div className="size-16 shrink-0 rounded-lg bg-subtle" />}
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-semibold">{p.name}</p>
+                <p className="text-xs text-muted">₹{p.price.toLocaleString("en-IN")} / {p.unit}</p>
+                <div className="mt-2 inline-flex items-center rounded-full ring-1 ring-inset ring-black/15">
+                  <button className="grid size-8 place-items-center rounded-full hover:bg-black/5" aria-label={`Remove one ${p.name}`} onClick={() => { setPlaced(null); change(p.id, -1); }}><Minus className="size-3.5" /></button>
+                  <span className="w-6 text-center text-sm tabular-nums">{qty[p.id]}</span>
+                  <button className="grid size-8 place-items-center rounded-full hover:bg-black/5" aria-label={`Add one ${p.name}`} onClick={() => change(p.id, 1)}><Plus className="size-3.5" /></button>
                 </div>
-                <p className="text-sm font-semibold">₹{(p.price * qty[p.id]).toLocaleString("en-IN")}</p>
-              </li>
-            ))}
-          </ul>
-          {placed && (
-            <div role="status" className="mt-3 rounded-2xl bg-soft p-4 text-sm">
-              {placed.method === "whatsapp" && placed.whatsapp && <>
-                <p>Order {placed.ref} for ₹{placed.total.toLocaleString("en-IN")} is noted. <b>Send the message so the seller gets your details.</b></p>
-                <a className={`${button} mt-3 block text-center text-white`} style={{ background: color }} href={placed.whatsapp} target="_blank" rel="noreferrer">Open WhatsApp</a>
-              </>}
-              {placed.method === "link" && placed.payLink && <>
-                <p><b>Real money:</b> this opens {b.name}&apos;s page on {new URL(placed.payLink).hostname}. Enter <b>₹{placed.total}</b> and quote order {placed.ref}. This site cannot confirm or refund payments.</p>
-                <a className={`${button} mt-3 block text-center text-white`} style={{ background: color }} href={placed.payLink} target="_blank" rel="noreferrer noopener">Open payment page</a>
-              </>}
-              {placed.method === "upi" && placed.upi && <>
-                <p><b>Real money:</b> this pays {b.name}&apos;s UPI ID directly. Check the name shown in your UPI app. This site cannot confirm or refund payments.</p>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                {placed.qr && <img src={placed.qr} alt={`UPI QR code for ₹${placed.total}`} className="mx-auto mt-2 size-52" />}
-                <a className={`${button} mt-2 block text-center text-white`} style={{ background: color }} href={placed.upi}>Open UPI app (₹{placed.total})</a>
-              </>}
-              {(placed.method === "upi" || placed.method === "link") && placed.whatsapp && <a className={`${button} mt-2 block border text-center`} href={placed.whatsapp} target="_blank" rel="noreferrer">Send order details on WhatsApp</a>}
-            </div>
-          )}
-        </div>
-        <div className="space-y-2 border-t px-5 py-4">
-          <p className="flex justify-between font-semibold"><span>Total</span><span>₹{total.toLocaleString("en-IN")}</span></p>
-          {preview && <p className="rounded-xl bg-amber-50 p-2 text-xs">This is a preview. Ordering works on the published website.</p>}
-          {b.whatsapp && <button className={`${button} text-white`} style={{ background: color }} disabled={preview || !total || busy} onClick={() => checkout("whatsapp")}>Order on WhatsApp</button>}
-          {b.upiId && <button className={`${button} border`} disabled={preview || !total || busy} onClick={() => checkout("upi")}>Pay the seller by UPI</button>}
-          {payHost && <button className={`${button} border`} disabled={preview || !total || busy} onClick={() => checkout("link")}>Pay on the seller&apos;s page ({payHost})</button>}
-          {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-        </div>
-      </aside>
-    </div>
+              </div>
+              <p className="text-sm font-semibold tabular-nums">₹{(p.price * qty[p.id]).toLocaleString("en-IN")}</p>
+            </li>
+          ))}
+        </ul>
+        {placed && (
+          <div role="status" className="mt-3 space-y-3 rounded-2xl bg-subtle p-4 text-sm leading-relaxed">
+            {placed.method === "whatsapp" && placed.whatsapp && <>
+              <p>Order {placed.ref} for ₹{placed.total.toLocaleString("en-IN")} is noted. <b>Send the message so the seller gets your details.</b></p>
+              <a className={button} style={solid} href={placed.whatsapp} target="_blank" rel="noreferrer"><MessageCircle />Open WhatsApp</a>
+            </>}
+            {placed.method === "link" && placed.payLink && <>
+              <p><b>Real money:</b> this opens {b.name}&apos;s page on {new URL(placed.payLink).hostname}. Enter <b>₹{placed.total}</b> and quote order {placed.ref}. This site cannot confirm or refund payments.</p>
+              <a className={button} style={solid} href={placed.payLink} target="_blank" rel="noreferrer noopener"><ExternalLink />Open payment page</a>
+            </>}
+            {placed.method === "upi" && placed.upi && <>
+              <p><b>Real money:</b> this pays {b.name}&apos;s UPI ID directly. Check the name shown in your UPI app. This site cannot confirm or refund payments.</p>
+              {placed.qr && <img src={placed.qr} alt={`UPI QR code for ₹${placed.total}`} className="mx-auto size-52 rounded-lg bg-white" />}
+              <a className={button} style={solid} href={placed.upi}>Open UPI app (₹{placed.total})</a>
+            </>}
+            {(placed.method === "upi" || placed.method === "link") && placed.whatsapp && <a className={`${quiet} bg-white`} href={placed.whatsapp} target="_blank" rel="noreferrer"><MessageCircle />Send order details on WhatsApp</a>}
+          </div>
+        )}
+      </div>
+      <div className="space-y-2 border-t border-line px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+        <p className="flex justify-between pb-1 font-semibold"><span>Total</span><span className="tabular-nums">₹{total.toLocaleString("en-IN")}</span></p>
+        {preview && <p className="rounded-lg bg-warning-soft px-3 py-2 text-xs text-warning">This is a preview. Ordering works on the published website.</p>}
+        {online && <>
+          <button className={button} style={solid} disabled={preview || !total || busy} onClick={() => checkout("dodo")}><CreditCard />Pay online, card or UPI</button>
+          <p className="text-center text-xs text-muted">Secure checkout by Dodo Payments, in test mode: no real money moves.</p>
+        </>}
+        {b.whatsapp && <button className={online ? quiet : button} style={online ? undefined : solid} disabled={preview || !total || busy} onClick={() => checkout("whatsapp")}><MessageCircle />Order on WhatsApp</button>}
+        {b.upiId && <button className={quiet} disabled={preview || !total || busy} onClick={() => checkout("upi")}>Pay the seller by UPI</button>}
+        {payHost && <button className={quiet} disabled={preview || !total || busy} onClick={() => checkout("link")}>Pay on the seller&apos;s page ({payHost})</button>}
+        {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+      </div>
+    </Dialog>
   );
 }

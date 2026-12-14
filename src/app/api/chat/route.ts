@@ -6,6 +6,7 @@ import { isAmazonImportIntent } from "@/lib/interpreter";
 import { answerJob, dispatchJobs, importReply, startImport, waitingJob } from "@/lib/jobs";
 import { MEDIA_PATH, type ChatMessage, type Command, type Proposal, type Workspace } from "@/lib/schema";
 import { body, handle, HttpError, rateLimit, requireOwner } from "@/lib/server/http";
+import { syncDodo } from "@/lib/server/dodo";
 import { getImage, mimeOf } from "@/lib/server/media";
 import { store } from "@/lib/server/store";
 import { view } from "@/lib/server/view";
@@ -38,8 +39,9 @@ export async function POST(request: Request) {
     rateLimit(`chat:${id}`, 30);
     const { message, images } = await body(request, z.object({ message: z.string().trim().min(1).max(1500), images: z.array(z.string().regex(MEDIA_PATH)).max(4).default([]) }));
     // Think before saving, so a retried save never calls the model a second time.
-    const before = await store().load(id);
-    if (!before) throw new HttpError(404, "Workspace not found. Reload the page.");
+    const loaded = await store().load(id);
+    if (!loaded) throw new HttpError(404, "Workspace not found. Reload the page.");
+    const { ws: before, payments } = await syncDodo(loaded);
     if (images.some((path) => !before.media.includes(path))) throw new HttpError(403, "That image is not one of your uploads.");
     const photos = (await Promise.all(images.map(async (path) => {
       const bytes = await getImage(path);
@@ -49,7 +51,7 @@ export async function POST(request: Request) {
     const waiting = waitingJob(before);
     const answer = waiting && await answerJob(id, waiting, message) ? plain("Thik hai, Amazon ka kaam aage badh raha hai.")
       : isAmazonImportIntent(message) ? plain(importReply(await startImport(id)))
-      : await converse(message, draftPassport(before), before.chat, Boolean(before.published), id, { photos, orders: before.orders });
+      : await converse(message, draftPassport(before), before.chat, Boolean(before.published), id, { photos, orders: before.orders, payments });
     // Jobs left queued while the laptop was offline go again with any message.
     if (before.jobs?.some((j) => j.status === "queued")) after(() => dispatchJobs(id, []));
 
@@ -71,6 +73,7 @@ export async function POST(request: Request) {
         role: "setu", text: reply,
         ...(answer.suggestions.length ? { suggestions: answer.suggestions } : {}),
         ...(answer.action ? { action: answer.action } : {}),
+        ...(answer.artifact ? { artifact: answer.artifact } : {}),
       }];
       return { ...current, pending, orders, chat: chat.slice(-60) };
     });

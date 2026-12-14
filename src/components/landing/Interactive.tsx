@@ -3,6 +3,7 @@
 /* eslint-disable @next/next/no-img-element */
 import { useState } from "react";
 import { Compare } from "../Compare";
+import { buttonClass, Chip } from "../ui";
 
 const PIECES = [["saree", "Saree"], ["dupatta", "Dupatta"], ["stole", "Stole"], ["kurta", "Fabric"], ["bedsheet", "Bedsheet"], ["cushion", "Cushions"]] as const;
 
@@ -37,9 +38,9 @@ export function Showroom() {
         <p className="hand hindi">अंदर आइए</p>
         <h2>Walk into the shop</h2>
         <p>This phone runs the same storefront your buyers get: collections, product pages, a bag, the original-photo toggle, story, questions and contact. Scroll inside it, then repaint it.</p>
-        <div className="kit-row">{DESIGNS.map(([id, label]) => <button key={id} type="button" aria-pressed={design === id} onClick={() => setDesign(id)} className="chip-block">{label}</button>)}</div>
-        <div className="kit-row">{COLOURS.map(([id, hex]) => <button key={id} type="button" aria-label={`${id} colour`} aria-pressed={colour === id} onClick={() => setColour(id)} className="dye" style={{ background: hex }} />)}</div>
-        <div className="cta-row"><a href={`/example?design=${design}&colour=${colour}`} target="_blank" className="plate plate-ink">Open full screen</a><a href="/app" className="plate plate-line">Build yours</a></div>
+        <div className="kit-row" role="group" aria-label="Design">{DESIGNS.map(([id, label]) => <Chip key={id} selected={design === id} onClick={() => setDesign(id)}>{label}</Chip>)}</div>
+        <div className="kit-row" role="group" aria-label="Colour">{COLOURS.map(([id, hex]) => <button key={id} type="button" aria-label={`${id} colour`} aria-pressed={colour === id} onClick={() => setColour(id)} className="dye" style={{ background: hex }} />)}</div>
+        <div className="cta-row"><a href={`/example?design=${design}&colour=${colour}`} target="_blank" className={buttonClass({ variant: "dark", size: "lg" })}>Open full screen</a><a href="/app" className={buttonClass({ size: "lg" })}>Build yours</a></div>
       </div>
       <div className="handset"><iframe title="Example shop on a phone" loading="lazy" src={`/example?design=${design}&colour=${colour}`} /></div>
     </div>

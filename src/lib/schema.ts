@@ -153,9 +153,9 @@ export interface Proposal {
 export interface Change { label: string; before: string; after: string; image?: string }
 
 export type OrderStatus = "new" | "accepted" | "fulfilled" | "cancelled";
-export type PaymentMethod = "whatsapp" | "upi" | "link" | "simulated";
+export type PaymentMethod = "whatsapp" | "upi" | "link" | "dodo" | "simulated";
 
-/** No buyer details are stored. "paid" is only ever the owner's own statement. */
+/** No buyer details are stored. "paid" is the owner's own statement, or Dodo's when dodoPaymentId is set. */
 export interface Order {
   id: string;
   at: string;
@@ -164,6 +164,7 @@ export interface Order {
   method: PaymentMethod;
   status: OrderStatus;
   paid: boolean;
+  dodoPaymentId?: string;
 }
 
 /** The owner's private note of where they are with an outside service. */
@@ -177,6 +178,8 @@ export interface ChatMessage {
   suggestions?: string[];
   /** A button that takes the owner to the right screen. */
   action?: "photos" | "banner" | "website" | "publish" | "share" | "products" | "orders" | "connectors" | "data";
+  /** A chart or table the assistant drew; shown only inside a sandboxed frame. */
+  artifact?: { title: string; html: string };
 }
 
 export interface Workspace {

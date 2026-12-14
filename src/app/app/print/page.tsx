@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
+import { ArrowLeft, Printer } from "lucide-react";
+import { Button, Spinner, buttonClass } from "@/components/ui";
 import type { WorkspaceView } from "@/lib/server/view";
 
 const date = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { dateStyle: "medium" });
@@ -23,7 +25,7 @@ export default function PrintPage() {
     }).catch(() => setError("Could not load your workspace."));
   }, []);
 
-  if (!data || !query.doc) return <main className="mx-auto max-w-2xl p-8 text-sm text-muted">{error || "Preparing your document…"}</main>;
+  if (!data || !query.doc) return <main className="mx-auto flex max-w-2xl items-center gap-2 p-8 text-sm text-muted">{error || <><Spinner />Preparing your document…</>}</main>;
   const record = data.published?.record;
   const b = data.passport.business;
   const order = data.orders.find((o) => o.id === query.id);
@@ -63,7 +65,7 @@ export default function PrintPage() {
     body = (
       <>
         <h1 className="text-2xl font-bold">Business profile</h1>
-        <p className="mt-1 rounded-lg bg-soft p-3 text-sm"><b>Self-declared by the business owner.</b> Not verified by Vyapar Setu or any government body. This is not a certificate or an application form.</p>
+        <p className="mt-1 rounded-lg bg-subtle p-3 text-sm"><b>Self-declared by the business owner.</b> Not verified by Vyapar Setu or any government body. This is not a certificate or an application form.</p>
         <table className="mt-4 w-full text-left text-sm"><tbody>{rows.map(([label, value]) => <tr key={label} className="border-b align-top"><th className="w-28 py-2 pr-3 font-medium text-muted sm:w-52">{label}</th><td className="py-2 [overflow-wrap:anywhere]">{value ?? "Not provided"}</td></tr>)}</tbody></table>
         {data.published && <p className="mt-4 break-all text-xs text-muted">Public record version {data.published.record.version}, signed {date(data.published.record.issuedAt)}. Signature: {data.published.signature}</p>}
       </>
@@ -83,8 +85,8 @@ export default function PrintPage() {
   );
 
   return (
-    <main className="mx-auto max-w-2xl p-6 print:p-0">
-      <div className="mb-6 flex gap-2 print:hidden"><button className="btn" onClick={() => window.print()}>Print or save as PDF</button><a className="btn-quiet" href="/app">Back to the app</a></div>
+    <main className="mx-auto max-w-2xl px-4 py-8 sm:px-6 print:p-0">
+      <div className="mb-8 flex flex-wrap gap-2 print:hidden"><Button variant="primary" onClick={() => window.print()}><Printer />Print or save as PDF</Button><a className={buttonClass()} href="/app"><ArrowLeft />Back to the app</a></div>
       {body}
     </main>
   );

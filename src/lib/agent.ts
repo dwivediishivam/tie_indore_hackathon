@@ -3,6 +3,8 @@ import { findClaims, textsOf } from "./claims.ts";
 import { interpret, parseBusiness } from "./interpreter.ts";
 import { askModel, modelName, type Photo, type Turn } from "./llm.ts";
 import { missingForPublish } from "./actions.ts";
+import type { DodoPayment } from "./dodo.ts";
+import { salesStats } from "./insights.ts";
 import { businessSchema, commandSchema, type ChatMessage, type Command, type Order, type Passport } from "./schema.ts";
 
 export interface AgentReply {
@@ -12,12 +14,13 @@ export interface AgentReply {
   action?: ChatMessage["action"];
   /** True when the language model wrote the draft, so the owner is told to check it. */
   usedModel: boolean;
+  artifact?: { title: string; html: string };
   /** Order bookkeeping the owner asked for; it applies at once, outside the website preview. */
   orderUpdates?: OrderUpdate[];
 }
 
 /** What the chat knows beyond the shop record: photos attached to this message and recent orders. */
-export interface ChatContext { photos?: (Photo & { path: string })[]; orders?: Order[] }
+export interface ChatContext { photos?: (Photo & { path: string })[]; orders?: Order[]; payments?: DodoPayment[] }
 export type OrderUpdate = z.infer<typeof orderUpdateSchema>;
 
 /** Identity, payment and licence details are read from the owner's own words, never written by a model. */
@@ -131,7 +134,7 @@ const SIMPLE = ["set_price", "set_stock", "set_name", "list_on_amazon", "remove_
 const NOTHING_PREPARED = "I have not prepared any change yet.";
 const SAFE_REPLY = "I have prepared that change. Check the preview and apply it if it looks right.";
 
-function systemPrompt(passport: Passport, published: boolean, { photos = [], orders = [] }: ChatContext) {
+function systemPrompt(passport: Passport, published: boolean, { photos = [], orders = [], payments = [] }: ChatContext) {
   const b = passport.business;
   const state = {
     business: Object.fromEntries(Object.entries(b).filter(([k]) => !(PROTECTED as readonly string[]).includes(k))),
@@ -141,10 +144,12 @@ function systemPrompt(passport: Passport, published: boolean, { photos = [], ord
     missingBeforePublish: missingForPublish(passport), websiteIsLive: published,
     cover: passport.banner ?? null, gallery: passport.gallery ?? [],
     attachedPhotos: photos.map((p, i) => ({ photo: i + 1, path: p.path })),
-    recentOrders: orders.slice(0, 10).map((o) => ({ id: o.id, at: o.at.slice(0, 16), items: o.items.map((i) => `${i.qty} × ${i.name}`).join(", "), total: o.total, status: o.status, paid: o.paid })),
+    recentOrders: orders.slice(0, 10).map((o) => ({ id: o.id, at: o.at.slice(0, 16), items: o.items.map((i) => `${i.qty} × ${i.name}`).join(", "), total: o.total, status: o.status, paid: o.paid, ...(o.method === "dodo" ? { online: true } : {}) })),
+    salesStats: salesStats(orders),
+    dodoPayments: payments.slice(0, 30).map((p) => ({ id: p.id, order: p.order, status: p.status, amount: p.amount, at: p.at.slice(0, 16), method: p.method, refund: p.refund, dispute: p.dispute })),
   };
   return `You are Setu, a warm, sharp assistant who builds a small Indian business's online shop through conversation.
-Reply ONLY as JSON: {"reply": string, "commands": [], "suggestions": [], "action": null}.
+Reply ONLY as JSON: {"reply": string, "commands": [], "suggestions": [], "action": null, "artifact": null}.
 
 HOW TO TALK
 - Match the owner's language (English, Hindi or Hinglish). Short, friendly, plain words. At most 70 words. No markdown.
@@ -156,8 +161,16 @@ PHOTOS
 - "attachedPhotos" are the photos sent with this message, shown to you in the same order. Put each photo that shows a product on that product with set_photo. A wide shot of the shop, workshop or several products can become the cover (set_banner) when there is no cover or the owner asks; other extra pictures go in the gallery. If you cannot see a photo or cannot tell which product it shows, ask. Say what you placed where.
 
 ORDERS
-- Answer questions about orders from "recentOrders" (how many, totals, what to pack, unpaid). When the owner says an order was accepted, sent, delivered, cancelled or paid, use set_order. Use only ids from recentOrders.
-- You cannot save anything. Changes apply only when the owner presses Apply. Never say something is saved, live or sent. Setu messages such as "Saved" or "Done" in the history come from the app after the owner pressed Apply, and they are true.
+- Answer questions about orders and sales from "salesStats" (exact totals by day in Indian time, this and last month, by product, unpaid) and "recentOrders" (what to pack). "dodoPayments" are online payments through Dodo Payments in test mode: "succeeded" means the money arrived and the order is marked paid; other statuses mean it did not go through yet. When the owner says an order was accepted, sent, delivered, cancelled or paid, use set_order. Use only ids from recentOrders.
+
+ARTIFACTS
+- When a chart, table or small dashboard answers better than words (sales over days, today against yesterday, top products, payments), also return "artifact": {"title": short title, "html": string}. Otherwise "artifact": null. Keep "reply" to one or two sentences then.
+- "html" is the inside of <body>, at most 12000 characters: HTML with one inline <style>, inline SVG for charts, and an optional small inline <script> for interactions such as tooltips. It runs in a locked frame with no internet: no external links, fonts, images or scripts.
+- Copy figures exactly from salesStats, recentOrders and dodoPayments; never add, estimate or invent numbers. Write amounts as ₹ with Indian grouping (₹4,350). Labels in the owner's language.
+- Look: minimal and clean. White background, system-ui font, text #15120f, muted #55504a, borders #e7e5df, accent #bb2a17, 12px radius. Key figures first in large type, then the chart. It must fit a 340px phone and look good up to 640px wide.
+
+RULES
+- You cannot save anything except set_order. Other changes apply only when the owner presses Apply. Never say something is saved, live or sent. Setu messages such as "Saved" or "Done" in the history come from the app after the owner pressed Apply, and they are true.
 - If asked about licences, tax, loans or government schemes, give brief general direction, say it must be confirmed on the official portal, and point to the Connectors screen. No marketplace, bank or government system is connected.
 - Politely decline anything unrelated to running this business.
 
@@ -189,6 +202,7 @@ const modelSchema = z.object({
   commands: z.array(z.unknown()).default([]),
   suggestions: z.array(z.string()).nullish(),
   action: z.string().nullish(),
+  artifact: z.object({ title: z.string().trim().min(1).max(80), html: z.string().min(1).max(20000) }).nullish().catch(null),
 });
 
 export async function converse(message: string, passport: Passport, history: ChatMessage[], published: boolean, workspaceId?: string, context: ChatContext = {}): Promise<AgentReply> {
@@ -207,7 +221,7 @@ export async function converse(message: string, passport: Passport, history: Cha
   if (modelName(workspaceId)) {
     const turns: Turn[] = history.slice(-12).map((m) => ({ role: m.role === "owner" ? "user" : "assistant", content: m.text }));
     turns.push({ role: "user", content: message });
-    const parsed = modelSchema.safeParse(await askModel(systemPrompt(passport, published, context), turns, { maxTokens: 4000, effort: "low", workspaceId, photos: photos.map(({ mediaType, data }) => ({ mediaType, data })) }));
+    const parsed = modelSchema.safeParse(await askModel(systemPrompt(passport, published, context), turns, { maxTokens: 8000, effort: "low", workspaceId, photos: photos.map(({ mediaType, data }) => ({ mediaType, data })) }));
     if (parsed.success) {
       const ownerText = [...history.filter((m) => m.role === "owner").map((m) => m.text), message].join("\n");
       const { commands, notes } = screen(parsed.data.commands, message, ownerText, passport);
@@ -223,7 +237,7 @@ export async function converse(message: string, passport: Passport, history: Cha
         reply: (!commands.length && !capturedCommands.length && notes.length ? [NOTHING_PREPARED, ...notes, "Please tell me the exact detail, for example the new price as a number."] : [parsed.data.reply, ...notes]).join("\n"),
         commands: [...capturedCommands, ...commands],
         suggestions: (parsed.data.suggestions ?? []).map((s) => s.trim()).filter((s) => s && s.length <= 60).slice(0, 3),
-        action, usedModel: true, orderUpdates,
+        action, usedModel: true, orderUpdates, ...(parsed.data.artifact ? { artifact: parsed.data.artifact } : {}),
       };
     }
   }

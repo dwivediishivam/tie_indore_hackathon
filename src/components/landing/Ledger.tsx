@@ -2,6 +2,7 @@
 
 /* eslint-disable @next/next/no-img-element */
 import { useEffect, useState } from "react";
+import { Button } from "../ui";
 
 const rupees = (n: number) => `₹${n.toLocaleString("en-IN")}`;
 const START = [2450];
@@ -43,8 +44,8 @@ export function Ledger() {
         <label htmlFor="new-price">New saree price</label>
         <span className="rupee">₹<input id="new-price" inputMode="numeric" value={draft} onChange={(e) => setDraft(e.target.value.replace(/\D/g, "").slice(0, 6))} /></span>
         <p className="preview-line">{valid ? <>Preview: <s>{rupees(price)}</s> → <b>{rupees(next)}</b></> : "Type a different price to see the preview."}</p>
-        <button type="submit" className="plate plate-red" disabled={!valid}>Apply</button>
-        <button type="button" className="plate plate-line" onClick={() => setForged(forged === null ? price - 1000 > 0 ? price - 1000 : price + 1000 : null)}>{forged === null ? "Tamper behind its back" : "Undo the tampering"}</button>
+        <Button type="submit" variant="primary" size="lg" disabled={!valid}>Apply</Button>
+        <Button type="button" size="lg" onClick={() => setForged(forged === null ? price - 1000 > 0 ? price - 1000 : price + 1000 : null)}>{forged === null ? "Tamper behind its back" : "Undo the tampering"}</Button>
       </form>
 
       <div className={`ripple ${broken ? "is-broken" : ""}`}>

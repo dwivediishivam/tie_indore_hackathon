@@ -157,6 +157,4 @@ Without keys, the demo shop, forms, simple chat commands, uploads, website, post
 | Member | Role |
 |---|---|
 | Janesh Kapoor | Team Leader · Product and design |
-| Shivam Dwivedi | Full-stack and deployment |
 | Tushar Chandra | AI and evaluation |
-| Varsha Bhaskar | Research, compliance and testing |
