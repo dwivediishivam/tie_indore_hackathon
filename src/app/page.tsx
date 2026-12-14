@@ -123,7 +123,7 @@ export default function Landing() {
         <Street names={CHANNELS.map((c) => c.name)} />
       </section>
 
-      <section className={`${section} bg-ink text-white`}>
+      <section className={`${section} bg-indigo-dye text-white`}>
         <h2 className="max-w-3xl">An AI that runs a business needs brakes</h2>
         <ul className="mt-12 grid gap-x-16 gap-y-10 md:grid-cols-2">
           {TRUST.map(([Icon, name, text]) => (
