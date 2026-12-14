@@ -62,8 +62,8 @@ export async function startImport(workspaceId: string): Promise<Job> {
 
 /** The chat's reply to "Mera Amazon store jodo". */
 export const importReply = (job: Job) => job.steps.at(-1)?.text === OFFLINE_STEP
-  ? "Dukaan ka computer abhi offline hai. Online hone ke baad \"Mera Amazon store jodo\" phir bhejiye."
-  : "Theek hai! Laptop par Seller Central padh raha hoon. Products milte hi preview bhejunga.";
+  ? "Abhi Amazon se jud nahi pa raha. Thodi der baad \"Mera Amazon store jodo\" phir bhejiye."
+  : "Theek hai! Aapka Amazon store check kar raha hoon. Products milte hi yahin bataunga.";
 
 /** Only the owner's own workspaces reach the real seller account; with CLAUDE_CODE_WORKSPACES unset, none do. */
 export function amazonOwner(ws: Pick<Workspace, "id">, env: Env = process.env): boolean {

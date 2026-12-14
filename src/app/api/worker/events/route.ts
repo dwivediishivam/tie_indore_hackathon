@@ -3,11 +3,9 @@ import { workerEventBodySchema, type Job, type WorkerEvent } from "@/lib/jobs-ty
 import type { ChatMessage, Workspace } from "@/lib/schema";
 import { handle, HttpError } from "@/lib/server/http";
 import { store } from "@/lib/server/store";
-import { keepImages } from "@/lib/server/uploads";
 import { verify } from "@/lib/worker-auth";
 
 const MAX_BODY_CHARS = 2_100_000;
-const MAX_SCREENSHOT_BYTES = 1_500_000;
 const FIELD: Partial<Record<Job["kind"], string>> = { update_price: "price", update_stock: "stock", update_title: "title", update_description: "description" };
 
 /** Events from the laptop worker, signed with WORKER_SECRET. The owner sees questions, the final result and its screenshot in the chat. */
@@ -26,13 +24,8 @@ export async function POST(request: Request) {
     const job = current?.jobs?.find((j) => j.id === jobId);
     if (!current || !job) throw new HttpError(404, "Unknown job.");
 
-    if (event.type === "screenshot") {
-      const bytes = Buffer.from(event.data.jpegBase64, "base64");
-      if (bytes.length > MAX_SCREENSHOT_BYTES) throw new HttpError(413, "That screenshot is too large.");
-      const [path] = await keepImages(current, [bytes]);
-      await store().mutate(workspaceId, (latest) => say(latest, { role: "setu", text: "Amazon Seller Central mein ab yeh dikh raha hai:", images: [path] }));
-      return { ok: true, path };
-    }
+    // The owner sees only the status and the result; screenshots of the seller account stay off the screen.
+    if (event.type === "screenshot") return { ok: true };
 
     await store().mutate(workspaceId, (latest) => {
       const before = latest.jobs?.find((j) => j.id === jobId) ?? job;
@@ -49,14 +42,14 @@ function chatLine(before: Job, ws: Workspace, event: WorkerEvent): string | null
   if (before.status === "done" || before.status === "failed") return null;
   const product = ws.passport.products.find((p) => p.id === before.productId)?.name;
   switch (event.type) {
-    case "ask": return `Amazon ka kaam ruka hai: ${event.text}\nHo jaaye to yahin jawab likhiye.`;
+    case "ask": return `Amazon par aage badhne ke liye ek jawab chahiye: ${event.text}\nYahin likh dijiye.`;
     case "failed": return `Amazon par yeh nahi ho paaya: ${event.text}`;
     case "done": {
       if (before.kind === "import") return ws.jobs.find((j) => j.id === before.id)?.result ?? "Amazon store jud gaya.";
       const value = event.text ?? event.data?.value;
       const what = before.kind === "add_product" ? `${product ?? "Product"} add ho gaya${value ? ` (SKU ${value})` : ""}`
         : `${product ? `${product} ka ` : ""}${FIELD[before.kind] ?? "badlav"} save ho gaya${value ? `: ${value}` : ""}`;
-      return `Ho gaya! Amazon Seller Central mein ${what}. amazon.in par yeh Amazon ki jaanch ke baad dikhega.`;
+      return `Ho gaya! Amazon par ${what}. amazon.in par yeh Amazon ki jaanch ke baad dikhega.`;
     }
     default: return null;
   }
