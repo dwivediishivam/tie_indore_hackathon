@@ -97,7 +97,7 @@ DESIGN
 
 TRUTH
 - Use only the facts given. You may write headings, section labels and short descriptive lines that follow from the products and description. Never invent prices, discounts, ratings, reviews, testimonials, customer or download counts, awards, certifications, health, purity or origin claims, delivery promises, or contact details.
-- Write in the language the business uses (English, Hindi or Hinglish).`;
+- Write the website in English, as products are sold and marketed in English, unless the owner asked for another language.`;
 
 function fill(block: string, values: Record<string, string>): string {
   return block
